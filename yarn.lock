@@ -3565,9 +3565,9 @@ __metadata:
     "@types/jest": "npm:^30.0.0"
     "@types/node": "npm:^24.19.5"
     class-transformer: "npm:^0.5.1"
-    class-validator: "npm:^0.14.4"
+    class-validator: "npm:^0.15.1"
     eslint: "npm:^9.39.5"
-    eslint-config-prettier: "npm:^10.1.8"
+    eslint-config-prettier: "npm:^10.2.0"
     helmet: "npm:^8.3.1"
     jest: "npm:^30.5.2"
     reflect-metadata: "npm:^0.2.2"
@@ -3593,7 +3593,7 @@ __metadata:
     drizzle-kit: "npm:^0.31.11"
     drizzle-orm: "npm:^0.45.4"
     eslint: "npm:^9.39.5"
-    eslint-config-prettier: "npm:^10.1.8"
+    eslint-config-prettier: "npm:^10.2.0"
     jest: "npm:^30.5.2"
     pg: "npm:^8.23.1"
     ts-jest: "npm:^29.4.15"
@@ -3619,7 +3619,7 @@ __metadata:
     cf: "npm:^1.2.0"
     eslint: "npm:^9.39.5"
     eslint-config-airbnb-extended: "npm:^3.3.0"
-    eslint-config-prettier: "npm:^10.1.8"
+    eslint-config-prettier: "npm:^10.2.0"
     next: "npm:^16.5.3"
     postcss: "npm:^8.5.35"
     react: "npm:^19.3.1"
@@ -5636,14 +5636,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"class-validator@npm:^0.14.4":
-  version: 0.14.4
-  resolution: "class-validator@npm:0.14.4"
+"class-validator@npm:^0.15.1":
+  version: 0.15.1
+  resolution: "class-validator@npm:0.15.1"
   dependencies:
     "@types/validator": "npm:^13.15.3"
     libphonenumber-js: "npm:^1.11.1"
     validator: "npm:^13.15.22"
-  checksum: 10/a7b9c0c3bbe2f693a6eb1f6e379010fe46f1088184a94eca2247c8535c019ea7e4b11af4f7e841b051c723ebaa88ce61065e66624f4e3429a346138885969758
+  checksum: 10/ff2f1678313ee9b64fdf4e522922cc05da9fe1156fab57e161dcfddd9e851042ccdb340408dc897524c9c7464b2b58176f57cce77503e86850032451d7472156
   languageName: node
   linkType: hard
 
@@ -6910,14 +6910,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-config-prettier@npm:^10.1.8":
-  version: 10.1.8
-  resolution: "eslint-config-prettier@npm:10.1.8"
+"eslint-config-prettier@npm:^10.2.0":
+  version: 10.2.0
+  resolution: "eslint-config-prettier@npm:10.2.0"
   peerDependencies:
     eslint: ">=7.0.0"
   bin:
     eslint-config-prettier: bin/cli.js
-  checksum: 10/03f8e6ea1a6a9b8f9eeaf7c8c52a96499ec4b275b9ded33331a6cc738ed1d56de734097dbd0091f136f0e84bc197388bd8ec22a52a4658105883f8c8b7d8921a
+  checksum: 10/b9ced6e85464bd425786532e70b5e84f4e418e13adfe195af773c3a2ce3c25c544e36b2bf7a24a8f9544a74e9840dcb5ec9c9be5daf328ef61613ca3a6bf661b
   languageName: node
   linkType: hard
 
@@ -9948,7 +9948,7 @@ __metadata:
     "@eslint/js": "npm:^9.39.5"
     "@types/node": "npm:^24.19.5"
     eslint: "npm:^9.39.5"
-    eslint-config-prettier: "npm:^10.1.8"
+    eslint-config-prettier: "npm:^10.2.0"
     prettier: "npm:^3.10.3"
     typescript: "npm:~5.9.3"
     typescript-eslint: "npm:^8.76.0"
