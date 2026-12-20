@@ -63,3 +63,8 @@ postgres-data/
 tmp/
 temp/
 *.tmp
+
+.claude/pipeline-state/
+.claude/audit/
+.claude/second-shift.config.local.json
+.claude/settings.local.json

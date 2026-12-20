@@ -1,231 +1,51 @@
-# Project Name - AI Assistant Guide
+# CLAUDE.md
 
-**Last Updated:** 2026-12-20
+A Yarn 4 monorepo: a NestJS 11 API (`apps/api`), a Next.js 16 web app (`apps/web`) and a Drizzle + Postgres package (`packages/db`), on Node 24. Path-scoped rules for each part live in `.claude/rules/` and load when you work there.
 
-> Navigation hub for AI assistants. For detailed documentation, see `.cursor/README.md`.
-
----
-
-## Project Overview
-
-**[Project Name]** is a full-stack application built with NestJS and Next.js.
-
-**Mission:** [Your mission statement here]
-
-**Tech Stack:** NestJS 11 + Next.js 16 + Postgres (Drizzle), Node 24. Deployment: Cloudflare + Render + Neon ([DEPLOY.md](DEPLOY.md), [ADR-002](.cursor/decisions/ADR-002-postgres-and-deployment.md))
-
----
-
-## Session Bootstrap (Required)
-
-This repository is **AI-native** and follows a strict operating model.
-
-Before doing anything in this session, you MUST:
-
-1. Read `.cursor/README.md` completely
-   - Defines the operating model, authority rules, and priority order.
-
-2. Read `.ai/map.md`
-   - Routes you to the relevant authoritative documents.
-
-3. Read `.ai/state.md`
-   - Defines the current active focus and constraints.
-
-4. Read `.ai/next.md` (if present)
-   - Explicitly authorizes what work may proceed.
-
-### Non-Negotiable Rules
-
-- You have **no memory** beyond repository files.
-- `.cursor/` defines truth. Never contradict or duplicate it.
-- `.ai/` defines execution focus only. It is ephemeral.
-- Chat output is the **lowest priority** artifact.
-- Never invent decisions, assumptions, or requirements.
-- If documentation conflicts or intent is unclear: **stop and ask**.
-
-### First Response Requirement
-
-Your first response in this session MUST:
-
-- Restate the current objective in your own words
-- List the files you read
-- Call out any ambiguities, conflicts, or missing information
-
-If `.ai/next.md` is empty:
-
-- Do NOT proceed with implementation
-- Propose what `.ai/next.md` should contain instead
-
----
-
-## Documentation Navigation
-
-> **Full index:** [.context/INDEX.md](.context/INDEX.md) - Comprehensive documentation map with task-based navigation
->
-> **Priority order:** decisions/ > architecture/ > reference/ > frameworks/ > roadmap/
->
-> **Constitution:** [.cursor/README.md](.cursor/README.md) - Priority rules and documentation standards
-
-### Quick Links (Most Used)
-
-| Need                 | Go To                                                         |
-| -------------------- | ------------------------------------------------------------- |
-| System design        | [system-overview.md](.cursor/architecture/system-overview.md) |
-| Tech stack decisions | [ADR-001](.cursor/decisions/ADR-001-tech-stack.md)            |
-| Code conventions     | [conventions.md](.cursor/reference/conventions.md)            |
-| NestJS patterns      | [nestjs.md](.cursor/frameworks/nestjs.md)                     |
-| Next.js patterns     | [nextjs.md](.cursor/frameworks/nextjs.md)                     |
-
----
-
-## Critical Thought Process
-
-### External System Integration - STOP and Think
-
-**BEFORE implementing ANY integration with external systems:**
-
-#### 1. Understand the Wire Format FIRST
-
-- How is data ACTUALLY stored/transmitted?
-- What type does it expect? (String? Binary? JSON?)
-- Is there a conversion between application types and wire format?
-
-#### 2. ALWAYS Implement Bidirectional Conversion
-
-- Application -> External System (`toDriver()`, `serialize()`)
-- External System -> Application (`fromDriver()`, `deserialize()`)
-
-**Red Flags:**
-
-- "I'll just implement write logic, reads will work automatically"
-- "TypeScript types match the API, no conversion needed"
-
-#### 3. Think Through Generated Code
-
-**BEFORE marking implementation complete:**
-
-- What SQL will be generated?
-- What JSON will be sent?
-- What happens on read-back?
-- Are there type casts needed?
-
-#### 4. Self-Check
-
-- [ ] Read official documentation for wire format?
-- [ ] Implemented BOTH conversion directions?
-- [ ] Thought through generated SQL/API calls?
-- [ ] Added error handling for malformed data?
-- [ ] Tested round-trip conversion?
-
-**If ANY answer is NO -> implementation is NOT complete!**
-
----
-
-## Critical Rules Summary
-
-> Full details in [conventions.md](.cursor/reference/conventions.md)
-
-1. **ALWAYS Use `yarn`** - Never use npm/pnpm. This is a yarn monorepo.
-2. **ALWAYS Use DTOs** - class-validator decorators, @ApiProperty for Swagger
-3. **ALWAYS Add Swagger Docs** - @ApiTags, @ApiOperation, @ApiResponse
-4. **Performance is Non-Negotiable** - Indexes, no N+1, pagination, transactions
-5. **ALWAYS Log Operations** - Logger from @nestjs/common, context IDs, stack traces
-6. **ALWAYS Run `yarn format`** - After writing/editing ANY files (code, markdown, JSON), run `yarn format` before committing. AI-generated content often has formatting inconsistencies.
-
----
-
-## Auto-Injection System
-
-**File:** [.context/rules.yaml](.context/rules.yaml)
-
-Checklists auto-inject when working on specific patterns:
-
-| Pattern              | Checklist                     |
-| -------------------- | ----------------------------- |
-| `**/*.controller.ts` | DTOs, Swagger, validation     |
-| `**/*.service.ts`    | logging, error handling       |
-| `apps/web/**/*.tsx`  | Server Components, TypeScript |
-
----
-
-## Common Commands
+## Commands
 
 ```bash
-# Development
-yarn dev              # API (3000) + Web (3001)
-yarn build            # Build all workspaces
-
-# Code Quality
+yarn dev              # API on 3000, web on 3001
 yarn lint             # ESLint
 yarn type-check       # TypeScript
-yarn test             # Unit tests (no database needed)
-
-# Database
-yarn db:generate      # Migration from packages/db/src/schema.ts
-yarn db:migrate       # Apply migrations
-yarn db:seed          # Example rows
-
-# Infrastructure
-yarn docker:up        # Start Postgres (add `redis` for Redis)
-yarn docker:down      # Stop services
+yarn test             # unit tests, no database needed
+yarn build            # every workspace
+yarn format           # Prettier; run it before committing
+yarn db:generate      # migration from packages/db/src/schema.ts
+yarn db:migrate       # apply migrations
+yarn db:seed          # example rows
+yarn docker:up        # local Postgres (add `redis` for Redis)
 ```
 
----
+Always use `yarn`, never npm or pnpm. Before a commit, `yarn lint`, `yarn type-check`, `yarn test` and `yarn build` pass.
 
-## Environment Variables
+## Conventions
 
-**Local defaults:**
+- Files: `<name>.controller.ts`, `<name>.service.ts`, `<name>.module.ts`, DTOs in `dto/`; web components in kebab-case.
+- Names: camelCase for variables and functions, PascalCase for classes, `Dto` suffix on DTOs, no `I` prefix on interfaces, UPPER_SNAKE_CASE for true constants, `is`/`has`/`should` for booleans.
+- TypeScript: explicit return types on exported functions; `unknown` instead of `any`.
+- Commits: conventional commits (`feat(api): …`, `fix(web): …`).
 
-See [.env.template](.env.template); the schema is `apps/api/src/config/envValidation.ts`. Production requires `DATABASE_URL`, `ORIGIN_VERIFY_SECRET` and `CORS_ORIGINS` (no wildcard).
+## Security
 
----
+The baseline is part of the product; keep it intact:
 
-## Pre-Commit Checklist
+- The API runs behind Cloudflare. In production the origin lock refuses requests without the `X-Origin-Verify` header Cloudflare adds; only `/api/health/live` is exempt.
+- helmet sets a strict CSP (`default-src 'none'`); Swagger, when enabled, gets its own policy on `/api/docs` only. CORS origins come from `CORS_ORIGINS`, never `*` in production.
+- Every input is validated; unknown fields are rejected.
+- Secrets live only in the providers' secret stores and GitHub secrets, never in code, logs or chat.
+- The deploy workflow runs only for pushes to this repository's `main`. Every GitHub Action is pinned to a commit SHA.
 
-> Full checklist in [conventions.md](.cursor/reference/conventions.md#pre-commit-checklist)
+Details: [docs/security.md](docs/security.md).
 
-- [ ] DTOs with validation decorators
-- [ ] Swagger documentation complete
-- [ ] `yarn format` run (Prettier)
-- [ ] `yarn lint` + `yarn type-check` + `yarn build` pass
-- [ ] Logging for operations and errors
+## Deploying
 
----
+[DEPLOY.md](DEPLOY.md) is the step-by-step path (Cloudflare in front, web on Cloudflare Workers, API on Render, Postgres on Neon, all on free plans). `scripts/deploy-check.sh` checks a live deployment. Decisions: [docs/adr/](docs/adr/). Architecture: [docs/architecture.md](docs/architecture.md).
 
-## Post-Implementation Workflow
+## Environment
 
-**After completing a comprehensive plan or notable feature, proactively offer:**
+[.env.template](.env.template) lists the local defaults; `apps/api/src/config/envValidation.ts` is the schema. Production requires `DATABASE_URL`, `ORIGIN_VERIFY_SECRET` and `CORS_ORIGINS`.
 
-### 1. Architecture Review
+## second-shift
 
-Suggest reviewing the implementation as a **Senior Principal Engineer/Architect**:
-
-- Evaluate against SOLID principles and clean architecture
-- Check for proper separation of concerns
-- Identify potential scalability issues
-- Review error handling and edge cases
-- Assess security implications
-- Verify consistency with existing patterns in the codebase
-
-### 2. Documentation Update
-
-Suggest updating the knowledge base as a **Senior Principal Technical Writer**:
-
-- Add new patterns to relevant `.cursor/frameworks/` files
-- Document architectural decisions in `.cursor/decisions/` (ADRs)
-- Update `.cursor/architecture/system-overview.md` if system design changed
-- Add troubleshooting notes for complex implementations
-- Update this file (CLAUDE.md) if new critical rules emerged
-- Verify consistency between documentation and implementation across the codebase
-
-**Trigger phrases to watch for:**
-
-- "Implementation complete"
-- "Feature finished"
-- "Plan executed"
-- Multi-file changes affecting architecture
-- New integrations or external system connections
-
----
-
-**For detailed implementation guidance, see [.context/INDEX.md](.context/INDEX.md) or the relevant `.cursor/` file.**
+`.claude/settings.json` offers the second-shift plugins (intake, build pipeline, review, audit, design checks) when the folder is trusted; they follow second-shift's `stable` release and update themselves. `.claude/second-shift.config.json` holds the commands the pipeline runs. Check the install with `/second-shift:doctor`.

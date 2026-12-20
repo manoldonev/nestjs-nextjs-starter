@@ -2,7 +2,7 @@
 
 **Status:** Accepted
 **Date:** 2026-12-20
-**Supersedes:** the version numbers and the "add a database later" stance in [ADR-001](./ADR-001-tech-stack.md)
+**Supersedes:** the version numbers and the "add a database later" stance in [ADR-001](./0001-tech-stack.md)
 
 ---
 

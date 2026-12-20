@@ -2,7 +2,7 @@
 
 **Source of Truth for:** System architecture, data flow, service boundaries
 **Last Updated:** 2026-12-20
-**Related:** [ADR-001](../decisions/ADR-001-tech-stack.md), [ADR-002](../decisions/ADR-002-postgres-and-deployment.md)
+**Related:** [ADR-001](adr/0001-tech-stack.md), [ADR-002](adr/0002-postgres-and-deployment.md)
 
 > If updating system architecture, update HERE ONLY.
 
@@ -74,8 +74,8 @@ nestjs-nextjs-starter/
 │
 ├── services/                # External microservices (create when needed - see below)
 │
-├── .cursor/                 # AI documentation
-├── .context/                # Auto-injection rules
+├── .claude/                 # Claude Code settings and rules
+├── docs/                    # Architecture, security, decisions
 ├── scripts/                 # Development scripts
 ├── docker-compose.yml       # Local infrastructure
 └── package.json            # Root workspace config
@@ -109,7 +109,7 @@ nestjs-nextjs-starter/
 1. **Separation of Concerns**: NestJS handles API, Next.js handles UI
 2. **Type Safety**: Full TypeScript across the stack
 3. **API-First**: Backend designed as standalone API
-4. **Separate Origins**: web and API are deployed separately behind Cloudflare; see [ADR-002](../decisions/ADR-002-postgres-and-deployment.md) and [DEPLOY.md](../../DEPLOY.md)
+4. **Separate Origins**: web and API are deployed separately behind Cloudflare; see [ADR-002](adr/0002-postgres-and-deployment.md) and [DEPLOY.md](../DEPLOY.md)
 
 ---
 

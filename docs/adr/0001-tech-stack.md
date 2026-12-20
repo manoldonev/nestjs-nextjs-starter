@@ -1,6 +1,6 @@
 # ADR-001: Tech Stack Selection
 
-**Status:** Accepted (versions and database stance superseded by [ADR-002](./ADR-002-postgres-and-deployment.md))
+**Status:** Accepted (versions and database stance superseded by [ADR-002](./0002-postgres-and-deployment.md))
 **Date:** January 2026
 **Context:** Initial technology selection for this project
 

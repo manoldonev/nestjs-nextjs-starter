@@ -12,7 +12,4 @@
 !.env.template
 .yarn/cache
 .yarn/install-state.gz
-.ai
-.cursor
-.context
 *.md

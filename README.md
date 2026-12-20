@@ -59,12 +59,29 @@ When you are ready to put it online, follow **[DEPLOY.md](./DEPLOY.md)**: one pa
 | `yarn db:seed`      | Insert example rows                                |
 | `yarn deploy:check` | Check a live deployment (see DEPLOY.md)            |
 
+## Work on it with Claude Code
+
+1. Open this folder in Claude Code and accept the trust prompt.
+2. Accept the offer to install the second-shift plugins. If no offer appears, run `claude plugin marketplace add manoldonev/second-shift` and then `claude plugin install second-shift@second-shift` once.
+3. Restart Claude Code, then run `/second-shift:doctor` to check the install.
+
+What the plugins give you:
+
+- **intake-toolkit**: `/intake-toolkit:intake` turns a rough idea or an issue into a clear, decided plan.
+- **dev-pipeline**: builds a planned issue into a pull request and reviews it.
+- **review-toolkit**: `/review-toolkit:review-lead` reviews any change before you merge it.
+- **audit-toolkit**: a log of every action Claude took in a session.
+- **design-toolkit**: checks screens against a design.
+
+The plugins follow second-shift's `stable` release and update themselves in the background. To freeze a version instead, set `ref` in `.claude/settings.json` to a release tag.
+
 ## Documentation
 
 - [DEPLOY.md](./DEPLOY.md) - Production deployment
-- [CLAUDE.md](./CLAUDE.md) - AI assistant guide
-- [.cursor/README.md](./.cursor/README.md) - Documentation constitution
-- [.context/INDEX.md](./.context/INDEX.md) - Full documentation index
+- [CLAUDE.md](./CLAUDE.md) - How Claude Code works in this repo
+- [docs/architecture.md](./docs/architecture.md) - Architecture
+- [docs/security.md](./docs/security.md) - Security baseline
+- [docs/adr/](./docs/adr/) - Decisions
 
 ## License
 

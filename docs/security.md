@@ -2,7 +2,7 @@
 
 **Source of Truth for:** Security requirements, validation, authentication
 **Last Updated:** 2026-12-20
-**Related:** [nestjs.md](../frameworks/nestjs.md), [conventions.md](./conventions.md)
+**Related:** [CLAUDE.md](../CLAUDE.md), [.claude/rules/api.md](../.claude/rules/api.md)
 
 > If updating security requirements, update HERE ONLY.
 
@@ -137,7 +137,7 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 | Rate limiting | `@nestjs/throttler` + `CloudflareThrottlerGuard`  | Per client IP (`CF-Connecting-IP` in production), `THROTTLE_LIMIT` per `THROTTLE_TTL_MS`. Cloudflare's rate limiting rule sits in front.                      |
 | HTTP headers  | `helmet` (API), `next.config.ts` (web)            | HSTS, nosniff, frame denial, CSP.                                                                                                                             |
 | Swagger       | `main.ts`                                         | Off in production unless `ENABLE_SWAGGER=true`, set only behind Cloudflare Access.                                                                            |
-| Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [DEPLOY.md](../../DEPLOY.md) step 3).                                                   |
+| Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [DEPLOY.md](../DEPLOY.md) step 3).                                                      |
 | CI            | `.github/workflows/`                              | Actions pinned by commit SHA, gitleaks, CodeQL, Dependabot.                                                                                                   |
 
 ---
