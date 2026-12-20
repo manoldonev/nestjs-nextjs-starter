@@ -7,19 +7,20 @@ A full-stack app template: a NestJS API, a Next.js web app and a Postgres databa
 Open [Claude Code](https://claude.com/claude-code) in the folder where you keep projects and paste:
 
 ```text
-Create a new app from the template manoldonev/nestjs-nextjs-starter and take it to
-production with me, step by step, verifying each step before the next.
+Set me up with a new app from the template manoldonev/nestjs-nextjs-starter.
 
-1. Tooling: Git, GitHub CLI (signed in), Node 24 via fnm (auto-switching from
-   .nvmrc), Yarn via corepack, Docker Desktop running. Install what is missing.
-2. App: ask me for its name and visibility, create it with
-   `gh repo create <name> --template manoldonev/nestjs-nextjs-starter --clone`, run it
-   locally as the README's "Start manually" section says, and confirm the web app, the
-   API health check and the API docs respond. Put my app's name and purpose in the
-   README, commit and push.
-3. second-shift: I restart Claude Code in the app folder and accept the plugin install.
-   Then run /second-shift:onboard and commit what it writes.
-4. Production: follow DEPLOY.md in order, through its final checks.
+Done means:
+- The app is my own GitHub repository created from the template (ask me its name and
+  whether it is private or public).
+- Everything it needs is installed: Git, the GitHub CLI signed in, Node 24 via fnm,
+  Yarn via corepack, Docker Desktop, all dependencies, and the local Postgres running,
+  migrated and seeded.
+- It runs locally, and you have confirmed that the web app, the API health check and
+  the API docs respond.
+- second-shift is onboarded: I restart Claude Code in the app folder and accept the
+  plugin install, then you run /second-shift:onboard and commit what it writes.
+- Whenever I ask to deploy, you take me through DEPLOY.md, from the accounts on the
+  first run to its final checks.
 
 Ask before installing software or creating anything online. I create the accounts and
 enter passwords, codes, card details and secrets myself: never ask me to paste a secret
