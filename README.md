@@ -47,10 +47,9 @@ Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http:/
 
 ## Work on it with Claude Code
 
-Trusting the folder in Claude Code registers the [second-shift](https://github.com/manoldonev/second-shift) marketplace. Install its plugins once, at user scope, so every repo on your machine shares them:
+Open the folder in Claude Code and trust it: that registers the [second-shift](https://github.com/manoldonev/second-shift) marketplace from `.claude/settings.json`, following `stable` with auto-update. Then install its plugins once, at user scope, so every repo on your machine shares them:
 
 ```bash
-claude plugin marketplace add manoldonev/second-shift@stable
 for p in second-shift dev-pipeline review-toolkit intake-toolkit audit-toolkit design-toolkit; do
   claude plugin install "$p@second-shift"
 done
