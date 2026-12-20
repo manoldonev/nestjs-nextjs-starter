@@ -17,8 +17,9 @@ Done means:
   migrated and seeded.
 - It runs locally, and you have confirmed that the web app, the API health check and
   the API docs respond.
-- second-shift is onboarded: I restart Claude Code in the app folder and accept the
-  plugin install, then you run /second-shift:onboard and commit what it writes.
+- second-shift is onboarded: install every plugin in .claude/second-shift.lock.json at
+  user scope (never --scope project), I restart Claude Code in the app folder, then you
+  run /second-shift:onboard and commit what it writes.
 - Whenever I ask to deploy, you take me through DEPLOY.md, from the accounts on the
   first run to its final checks.
 
@@ -46,7 +47,16 @@ Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http:/
 
 ## Work on it with Claude Code
 
-Opening the folder in Claude Code offers to install the [second-shift](https://github.com/manoldonev/second-shift) plugins. Accept, restart Claude Code, then run `/second-shift:onboard` once per app and commit what it writes; `/second-shift:doctor` checks the install any time after. If no offer appears, run `claude plugin marketplace add manoldonev/second-shift` and `claude plugin install second-shift@second-shift` once.
+Trusting the folder in Claude Code registers the [second-shift](https://github.com/manoldonev/second-shift) marketplace. Install its plugins once, at user scope, so every repo on your machine shares them:
+
+```bash
+claude plugin marketplace add manoldonev/second-shift@stable
+for p in second-shift dev-pipeline review-toolkit intake-toolkit audit-toolkit design-toolkit; do
+  claude plugin install "$p@second-shift"
+done
+```
+
+Restart Claude Code, then run `/second-shift:onboard` once per app and commit what it writes; `/second-shift:doctor` checks the install any time after.
 
 - **intake-toolkit**: `/intake-toolkit:intake` turns a rough idea or an issue into a clear, decided plan.
 - **dev-pipeline**: builds a planned issue into a pull request and reviews it.
