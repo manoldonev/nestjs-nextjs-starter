@@ -23,13 +23,9 @@ async function bootstrap() {
 
   app.use(
     helmet({
-      // Swagger UI needs inline scripts; it is only served outside production
-      // or when explicitly enabled behind Cloudflare Access.
-      contentSecurityPolicy: config.swaggerEnabled
-        ? false
-        : {
-            directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
-          },
+      contentSecurityPolicy: {
+        directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      },
     })
   );
 
@@ -53,6 +49,21 @@ async function bootstrap() {
       .setVersion('0.1.0')
       .build();
     const document = SwaggerModule.createDocument(app, swaggerConfig);
+    // Swagger UI loads its own same-origin scripts and inline styles; the strict
+    // API policy above still applies to every other route.
+    app.use(
+      '/api/docs',
+      helmet({
+        contentSecurityPolicy: {
+          directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'"],
+            imgSrc: ["'self'", 'data:'],
+            frameAncestors: ["'none'"],
+          },
+        },
+      })
+    );
     SwaggerModule.setup('api/docs', app, document);
   }
 
