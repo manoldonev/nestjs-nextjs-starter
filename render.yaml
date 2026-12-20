@@ -1,0 +1,25 @@
+# Render Blueprint: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: starter-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    branch: main
+    dockerContext: .
+    dockerfilePath: ./apps/api/Dockerfile
+    # Liveness only: a database hiccup must not make Render restart the API.
+    healthCheckPath: /api/health/live
+    # GitHub Actions triggers deploys after migrations run (see .github/workflows/deploy.yml).
+    autoDeployTrigger: off
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: ORIGIN_VERIFY_SECRET
+        generateValue: true
+      - key: DATABASE_URL
+        sync: false
+      - key: CORS_ORIGINS
+        sync: false
+      - key: WEB_URL
+        sync: false
