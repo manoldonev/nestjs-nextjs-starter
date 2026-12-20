@@ -49,3 +49,5 @@ Details: [docs/security.md](docs/security.md).
 ## second-shift
 
 `.claude/settings.json` registers the second-shift marketplace when the folder is trusted; its plugins (intake, build pipeline, review, audit, design checks) are installed at user scope, never `--scope project`, follow second-shift's `stable` release and update themselves. `.claude/second-shift.config.json` holds the commands the pipeline runs. Check the install with `/second-shift:doctor`.
+
+- Toolkit consent + inventory: .claude/SECOND-SHIFT.md
