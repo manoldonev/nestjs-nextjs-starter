@@ -1,5 +1,4 @@
 {
-  "lockfileVersion": 1,
   "marketplace": {
     "name": "second-shift",
     "repo": "manoldonev/second-shift",
@@ -12,5 +11,6 @@
     "audit-toolkit": "latest",
     "design-toolkit": "latest",
     "second-shift": "latest"
-  }
+  },
+  "generatedBy": "second-shift:onboard@14.10.0"
 }

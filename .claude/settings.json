@@ -8,5 +8,18 @@
       },
       "autoUpdate": true
     }
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash \"$CLAUDE_PROJECT_DIR/.claude/tools/second-shift-doctor.sh\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }
