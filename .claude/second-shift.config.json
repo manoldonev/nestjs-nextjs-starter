@@ -1,6 +1,10 @@
 {
+  "$schema": "https://raw.githubusercontent.com/manoldonev/second-shift/stable/schema/second-shift.config.schema.json",
   "configVersion": 3,
-  "tracker": { "type": "github", "branchPrefix": "claude/" },
+  "tracker": {
+    "type": "github",
+    "branchPrefix": "claude/"
+  },
   "commands": {
     "app": {
       "lint": "yarn lint",
@@ -12,6 +16,25 @@
           "name": "install",
           "cwd": ".",
           "commands": ["yarn install --immutable"]
+        }
+      ],
+      "extraLanes": [
+        {
+          "name": "build",
+          "commands": ["yarn build"],
+          "failureClass": "TYPE_ERROR"
+        }
+      ],
+      "testRunners": [
+        {
+          "when": ["apps/api/**/*.spec.ts"],
+          "format": "jest-json",
+          "command": "yarn workspace @starter/api jest --json --outputFile={report} --runTestsByPath --bail=0 {files}"
+        },
+        {
+          "when": ["packages/db/**/*.spec.ts"],
+          "format": "jest-json",
+          "command": "yarn workspace @starter/db jest --json --outputFile={report} --runTestsByPath --bail=0 {files}"
         }
       ]
     }
