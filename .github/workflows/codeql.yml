@@ -12,8 +12,24 @@ permissions:
   contents: read
 
 jobs:
+  # Code scanning on a private repo needs the paid Code Security add-on, so a
+  # private repo skips the scan. Asked through the API because a scheduled
+  # run's event carries no repository object.
+  visibility:
+    name: Check repository visibility
+    runs-on: ubuntu-latest
+    outputs:
+      private: ${{ steps.check.outputs.private }}
+    steps:
+      - id: check
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "private=$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" >> "$GITHUB_OUTPUT"
+
   analyze:
     name: Analyze (${{ matrix.language }})
+    needs: visibility
+    if: needs.visibility.outputs.private == 'false'
     runs-on: ubuntu-latest
     permissions:
       security-events: write
