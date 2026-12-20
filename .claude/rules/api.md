@@ -12,5 +12,5 @@ paths:
 - Services log with `new Logger(ClassName.name)`: the operation, the id it produced, and the stack on failure. Never log secrets or request bodies.
 - A module is `<name>.module.ts`, `<name>.controller.ts`, `<name>.service.ts` and `dto/`. Register it in `app.module.ts`. `notes/` is the worked example.
 - Read configuration through `AppConfigService`, never `process.env`. A new variable goes in `config/envValidation.ts` and `.env.template`.
-- Database access goes through the injected Drizzle client from `packages/db`. Paginate lists, add an index for every filter and sort column, and use a transaction for multi-step writes.
+- Database access goes through the injected Drizzle client from `packages/db`. Paginate lists, add an index for every filter and sort column, never query inside a loop (no N+1), and use a transaction for multi-step writes.
 - Code that talks to an external system reads back what it writes: check the wire format and test the round trip, not only the write.
