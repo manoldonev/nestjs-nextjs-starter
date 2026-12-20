@@ -202,23 +202,13 @@ export default function DashboardLayout({
 
 ---
 
-## API Routes (Proxy)
+## Calling the API
 
-Use rewrites to proxy to NestJS:
+The web app and the API are separate origins (see [ADR-002](../decisions/ADR-002-postgres-and-deployment.md)). Call the API at `process.env.NEXT_PUBLIC_API_URL`; the API allows the web origin through `CORS_ORIGINS`. Its origin is already in the CSP `connect-src` in `next.config.ts`; add any other origin there.
 
-```javascript
-// next.config.js
-module.exports = {
-  async rewrites() {
-    return [
-      {
-        source: '/api/:path*',
-        destination: 'http://localhost:3000/api/:path*',
-      },
-    ];
-  },
-};
-```
+## Cloudflare Workers build
+
+`yarn workspace @starter/web build:vinext` builds the same app for Cloudflare Workers with [vinext](https://vinext.dev/compatibility). Check new Next.js APIs against its compatibility list. `yarn build` (`next build`) must stay green for the Vercel fallback.
 
 ---
 

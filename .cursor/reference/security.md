@@ -1,7 +1,7 @@
 # Security Guidelines
 
 **Source of Truth for:** Security requirements, validation, authentication
-**Last Updated:** January 2026
+**Last Updated:** 2026-12-20
 **Related:** [nestjs.md](../frameworks/nestjs.md), [conventions.md](./conventions.md)
 
 > If updating security requirements, update HERE ONLY.
@@ -125,14 +125,20 @@ const user = await db.execute(`SELECT * FROM users WHERE id = '${userId}'`);
 
 ### CORS
 
-Configure CORS appropriately in production:
+Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a missing value or a `*` in production.
 
-```typescript
-app.enableCors({
-  origin: process.env.WEB_URL, // Specific origin, not '*'
-  credentials: true,
-});
-```
+---
+
+## Built-in Protections
+
+| Layer         | Where                                             | What                                                                                                                                                          |
+| ------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Origin lock   | `apps/api/src/security/origin-lock.middleware.ts` | In production, refuses requests without `X-Origin-Verify` = `ORIGIN_VERIFY_SECRET` (added by a Cloudflare Transform Rule). Only `/api/health/live` is exempt. |
+| Rate limiting | `@nestjs/throttler` + `CloudflareThrottlerGuard`  | Per client IP (`CF-Connecting-IP` in production), `THROTTLE_LIMIT` per `THROTTLE_TTL_MS`. Cloudflare's rate limiting rule sits in front.                      |
+| HTTP headers  | `helmet` (API), `next.config.ts` (web)            | HSTS, nosniff, frame denial, CSP.                                                                                                                             |
+| Swagger       | `main.ts`                                         | Off in production unless `ENABLE_SWAGGER=true`, set only behind Cloudflare Access.                                                                            |
+| Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [DEPLOY.md](../../DEPLOY.md) step 3).                                                   |
+| CI            | `.github/workflows/`                              | Actions pinned by commit SHA, gitleaks, CodeQL, Dependabot.                                                                                                   |
 
 ---
 
@@ -152,10 +158,10 @@ When adding authentication:
 
 - **Never** commit secrets to git
 - Use `.env` files for local development
-- Use environment variables in production
+- Use environment variables in production, set only in provider secret stores (Render, GitHub Actions, Neon)
 - Rotate secrets regularly
 - Use different secrets per environment
 
 ---
 
-**Last Updated:** January 2026
+**Last Updated:** 2026-12-20

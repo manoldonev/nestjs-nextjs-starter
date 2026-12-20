@@ -18,8 +18,8 @@ This is a starter template. Customize this file with your project's roadmap.
 ### Phase 1: Foundation
 
 - [ ] Add authentication (Auth.js, Clerk, etc.)
-- [ ] Add database (PostgreSQL, MySQL, etc.)
-- [ ] Add ORM (Drizzle, Prisma)
+- [x] Add database (PostgreSQL)
+- [x] Add ORM (Drizzle)
 
 ### Phase 2: Core Features
 
@@ -30,7 +30,7 @@ This is a starter template. Customize this file with your project's roadmap.
 ### Phase 3: Polish
 
 - [ ] Add comprehensive tests
-- [ ] Set up CI/CD pipeline
+- [x] Set up CI/CD pipeline
 - [ ] Add monitoring/logging
 
 ---

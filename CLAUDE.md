@@ -1,6 +1,6 @@
 # Project Name - AI Assistant Guide
 
-**Last Updated:** January 2026
+**Last Updated:** 2026-12-20
 
 > Navigation hub for AI assistants. For detailed documentation, see `.cursor/README.md`.
 
@@ -12,7 +12,7 @@
 
 **Mission:** [Your mission statement here]
 
-**Tech Stack:** NestJS 11 + Next.js 14 (Redis available via Docker when needed)
+**Tech Stack:** NestJS 11 + Next.js 16 + Postgres (Drizzle), Node 24. Deployment: Cloudflare + Render + Neon ([DEPLOY.md](DEPLOY.md), [ADR-002](.cursor/decisions/ADR-002-postgres-and-deployment.md))
 
 ---
 
@@ -158,9 +158,15 @@ yarn build            # Build all workspaces
 # Code Quality
 yarn lint             # ESLint
 yarn type-check       # TypeScript
+yarn test             # Unit tests (no database needed)
+
+# Database
+yarn db:generate      # Migration from packages/db/src/schema.ts
+yarn db:migrate       # Apply migrations
+yarn db:seed          # Example rows
 
 # Infrastructure
-yarn docker:up        # Start Redis
+yarn docker:up        # Start Postgres (add `redis` for Redis)
 yarn docker:down      # Stop services
 ```
 
@@ -170,10 +176,7 @@ yarn docker:down      # Stop services
 
 **Local defaults:**
 
-```
-PORT=3000
-REDIS_URL=redis://localhost:6379  # Optional - for caching/queues when added
-```
+See [.env.template](.env.template); the schema is `apps/api/src/config/envValidation.ts`. Production requires `DATABASE_URL`, `ORIGIN_VERIFY_SECRET` and `CORS_ORIGINS` (no wildcard).
 
 ---
 

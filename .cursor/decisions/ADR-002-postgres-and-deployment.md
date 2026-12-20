@@ -1,0 +1,48 @@
+# ADR-002: Postgres, Drizzle and the Free-Tier Deployment Path
+
+**Status:** Accepted
+**Date:** 2026-12-20
+**Supersedes:** the version numbers and the "add a database later" stance in [ADR-001](./ADR-001-tech-stack.md)
+
+---
+
+## Decision
+
+### Versions
+
+- Node.js 24 LTS, Yarn 4, TypeScript 5.9, ESLint 9 flat config
+- NestJS 11, Next.js 16 + React 19, Tailwind CSS 4 (CSS-first `@theme`, no `tailwind.config`)
+
+### Data
+
+- **Postgres** from day one: Postgres 17 locally (docker-compose), Neon in production.
+- **Drizzle ORM** in `packages/db`: schema, SQL migrations, typed client. Migrations run from the deploy pipeline with the owner role; the API connects as a least-privilege role.
+- Production connections require verified TLS (`buildPoolConfig` in `packages/db/src/client.ts`).
+- Redis stays optional (`yarn docker:up redis`); nothing uses it yet.
+
+### Deployment
+
+| Piece    | Where                                 | Why                                                             |
+| -------- | ------------------------------------- | --------------------------------------------------------------- |
+| Edge     | Cloudflare (proxied DNS, WAF, Access) | One free security perimeter in front of everything              |
+| Web      | Cloudflare Workers via vinext         | Cloudflare's recommended Next.js adapter; Vercel Hobby fallback |
+| API      | Render free web service (Docker)      | NestJS is a long-lived Node server; Workers cannot host it      |
+| Database | Neon free                             | Serverless Postgres, scale to zero, no card                     |
+| Deploys  | GitHub Actions on `main` after CI     | Migrations run before the API redeploys                         |
+
+- The API is **origin-locked**: in production it refuses requests without `X-Origin-Verify`, which a Cloudflare Transform Rule adds. Only `/api/health/live` is exempt, because Render's health checker calls the origin directly.
+- Swagger is off in production unless `ENABLE_SWAGGER=true`, which is only set behind Cloudflare Access.
+
+Step-by-step setup: [DEPLOY.md](../../DEPLOY.md).
+
+---
+
+## Consequences
+
+- Render free sleeps after 15 idle minutes; the first request after that waits about a minute.
+- vinext is beta. `yarn build` (plain `next build`) stays green so the Vercel fallback works without code changes.
+- A custom domain on Cloudflare is required for the edge protections; it is the only paid item.
+
+---
+
+**Last Updated:** 2026-12-20

@@ -1,8 +1,8 @@
 # System Overview
 
 **Source of Truth for:** System architecture, data flow, service boundaries
-**Last Updated:** January 2026
-**Related:** [ADR-001](../decisions/ADR-001-tech-stack.md)
+**Last Updated:** 2026-12-20
+**Related:** [ADR-001](../decisions/ADR-001-tech-stack.md), [ADR-002](../decisions/ADR-002-postgres-and-deployment.md)
 
 > If updating system architecture, update HERE ONLY.
 
@@ -21,8 +21,8 @@
 │                    Next.js Frontend                         │
 │                      (Port 3001)                            │
 │  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │ Server       │  │ Client       │  │ API Routes   │      │
-│  │ Components   │  │ Components   │  │ (Proxy)      │      │
+│  │ Server       │  │ Client       │  │ Security     │      │
+│  │ Components   │  │ Components   │  │ headers/CSP  │      │
 │  └──────────────┘  └──────────────┘  └──────────────┘      │
 └─────────────────────────────────────────────────────────────┘
                               │
@@ -40,8 +40,8 @@
 ┌─────────────────────────────────────────────────────────────┐
 │                     Infrastructure                          │
 │  ┌──────────────┐  ┌──────────────┐                        │
-│  │ Redis        │  │ Database     │                        │
-│  │ (Optional)   │  │ (Add later)  │                        │
+│  │ Redis        │  │ Postgres     │                        │
+│  │ (Optional)   │  │ (Drizzle)    │                        │
 │  └──────────────┘  └──────────────┘                        │
 └─────────────────────────────────────────────────────────────┘
 ```
@@ -53,19 +53,24 @@
 ```
 nestjs-nextjs-starter/
 ├── apps/
-│   ├── api/                 # NestJS backend
+│   ├── api/                 # NestJS backend (Dockerfile for Render)
 │   │   └── src/
-│   │       ├── config/      # Configuration module
-│   │       ├── main.ts      # Bootstrap
+│   │       ├── config/      # Configuration module + env validation
+│   │       ├── database/    # Global Drizzle provider
+│   │       ├── health/      # /api/health, /api/health/live
+│   │       ├── notes/       # Example CRUD module
+│   │       ├── security/    # Origin lock, Cloudflare-aware throttling
+│   │       ├── main.ts      # Bootstrap (helmet, CORS, validation, Swagger)
 │   │       ├── app.module.ts
 │   │       ├── app.controller.ts
 │   │       └── app.service.ts
 │   │
-│   └── web/                 # Next.js frontend
+│   └── web/                 # Next.js frontend (vinext build for Cloudflare Workers)
 │       └── src/
 │           └── app/         # App Router pages
 │
-├── packages/                # Shared libraries (create when needed - see below)
+├── packages/
+│   └── db/                  # Drizzle schema, migrations, typed client
 │
 ├── services/                # External microservices (create when needed - see below)
 │
@@ -83,9 +88,8 @@ nestjs-nextjs-starter/
 ### Request Flow
 
 1. Client makes request to Next.js (port 3001)
-2. Next.js either:
-   - Renders Server Component (direct data fetch)
-   - Proxies API request to NestJS (port 3000)
+2. Next.js renders the page; the browser calls the NestJS API directly
+   (`NEXT_PUBLIC_API_URL`, allowed by the API's `CORS_ORIGINS`)
 3. NestJS processes request through:
    - Controller (HTTP handling, validation)
    - Service (business logic)
@@ -96,7 +100,7 @@ nestjs-nextjs-starter/
 
 - **Base URL:** `/api`
 - **Documentation:** `/api/docs` (Swagger)
-- **Health Check:** `/api/health`
+- **Health Check:** `/api/health` (liveness + database ping, 503 when the database is down); `/api/health/live` (liveness only)
 
 ---
 
@@ -105,7 +109,7 @@ nestjs-nextjs-starter/
 1. **Separation of Concerns**: NestJS handles API, Next.js handles UI
 2. **Type Safety**: Full TypeScript across the stack
 3. **API-First**: Backend designed as standalone API
-4. **Proxy Pattern**: Next.js rewrites `/api/*` to NestJS
+4. **Separate Origins**: web and API are deployed separately behind Cloudflare; see [ADR-002](../decisions/ADR-002-postgres-and-deployment.md) and [DEPLOY.md](../../DEPLOY.md)
 
 ---
 

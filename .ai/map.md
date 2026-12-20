@@ -8,9 +8,10 @@
 
 Decisions that override all other guidance.
 
-| Doc                                                           | Constraint                      |
-| ------------------------------------------------------------- | ------------------------------- |
-| [ADR-001](../.cursor/decisions/ADR-001-tech-stack.md)         | NestJS + Next.js + Yarn 4      |
+| Doc                                                                | Constraint                          |
+| ------------------------------------------------------------------ | ----------------------------------- |
+| [ADR-001](../.cursor/decisions/ADR-001-tech-stack.md)              | NestJS + Next.js + Yarn 4           |
+| [ADR-002](../.cursor/decisions/ADR-002-postgres-and-deployment.md) | Postgres + Drizzle, deployment path |
 
 ---
 
@@ -28,10 +29,10 @@ System design truth.
 
 Non-negotiable rules.
 
-| Doc                                                     | Enforces                                |
-| ------------------------------------------------------- | --------------------------------------- |
-| [conventions.md](../.cursor/reference/conventions.md)   | Naming, imports, git workflow            |
-| [security.md](../.cursor/reference/security.md)         | Validation, injection prevention        |
+| Doc                                                   | Enforces                         |
+| ----------------------------------------------------- | -------------------------------- |
+| [conventions.md](../.cursor/reference/conventions.md) | Naming, imports, git workflow    |
+| [security.md](../.cursor/reference/security.md)       | Validation, injection prevention |
 
 ---
 
@@ -50,9 +51,9 @@ How to use each technology.
 
 Current and planned work.
 
-| Doc                                           | Scope                           |
-| --------------------------------------------- | ------------------------------- |
-| [README.md](../.cursor/roadmap/README.md)     | Project phases, success metrics |
+| Doc                                       | Scope                           |
+| ----------------------------------------- | ------------------------------- |
+| [README.md](../.cursor/roadmap/README.md) | Project phases, success metrics |
 
 ---
 

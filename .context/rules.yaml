@@ -1,7 +1,7 @@
 # Context7-style rules for enforcing best practices
 # These rules auto-inject mandatory checklists when working on specific file types
 
-- pattern: "apps/api/src/**/*.controller.ts"
+- pattern: 'apps/api/src/**/*.controller.ts'
   context: |
     MANDATORY CONTROLLER CHECKLIST
 
@@ -42,7 +42,7 @@
     }
     ```
 
-- pattern: "apps/api/src/**/*.service.ts"
+- pattern: 'apps/api/src/**/*.service.ts'
   context: |
     MANDATORY SERVICE CHECKLIST
 
@@ -79,7 +79,7 @@
     }
     ```
 
-- pattern: "apps/web/**/*.tsx"
+- pattern: 'apps/web/**/*.tsx'
   context: |
     MANDATORY NEXT.JS CHECKLIST
 
@@ -97,7 +97,7 @@
 
     Default to Server Components - use 'use client' sparingly
 
-- pattern: "**/*.md"
+- pattern: '**/*.md'
   context: |
     DOCUMENTATION STANDARDS
 

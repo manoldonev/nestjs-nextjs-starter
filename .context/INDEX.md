@@ -12,6 +12,7 @@
 | ----------------------------------------- | ------------------------------------------- |
 | [CLAUDE.md](../CLAUDE.md)                 | AI assistant entry point (navigation hub)   |
 | [README.md](../README.md)                 | Human-friendly intro, installation          |
+| [DEPLOY.md](../DEPLOY.md)                 | Step-by-step production deployment          |
 | [rules.yaml](./rules.yaml)                | Auto-injecting checklists                   |
 | [.cursor/README.md](../.cursor/README.md) | Documentation constitution & priority order |
 
@@ -21,9 +22,10 @@
 
 ### Decisions (`decisions/`)
 
-| ADR                                                                 | Decision               |
-| ------------------------------------------------------------------- | ---------------------- |
-| [ADR-001-tech-stack.md](../.cursor/decisions/ADR-001-tech-stack.md) | NestJS + Next.js stack |
+| ADR                                                                                           | Decision                      |
+| --------------------------------------------------------------------------------------------- | ----------------------------- |
+| [ADR-001-tech-stack.md](../.cursor/decisions/ADR-001-tech-stack.md)                           | NestJS + Next.js stack        |
+| [ADR-002-postgres-and-deployment.md](../.cursor/decisions/ADR-002-postgres-and-deployment.md) | Postgres, Drizzle, deployment |
 
 ### Architecture (`architecture/`)
 
