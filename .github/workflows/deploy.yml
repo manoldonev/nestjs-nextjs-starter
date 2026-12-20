@@ -88,12 +88,13 @@ jobs:
       - name: Trigger the Render deploy hook
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
             echo "::notice::RENDER_DEPLOY_HOOK_URL is not set; Render's own auto-deploy is expected to pick up this commit."
             exit 0
           fi
-          curl --fail --silent --show-error --output /dev/null -X POST "$RENDER_DEPLOY_HOOK_URL"
+          curl --fail --silent --show-error --output /dev/null -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${DEPLOY_SHA}"
 
   web:
     name: Deploy web to Cloudflare Workers
