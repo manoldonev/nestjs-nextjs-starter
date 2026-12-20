@@ -18,7 +18,13 @@ concurrency:
 jobs:
   preflight:
     name: Check deploy secrets
-    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    # workflow_run's branch filter matches the head branch name, which a fork PR can
+    # also call main; only a push to this repository's main may deploy.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       github.event.workflow_run.head_repository.full_name == github.repository)
     runs-on: ubuntu-latest
     outputs:
       ready: ${{ steps.check.outputs.ready }}
