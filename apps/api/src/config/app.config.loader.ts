@@ -1,5 +1,6 @@
 import { registerAs } from '@nestjs/config';
 import { getEnvVar } from './config.helpers';
+import { parseOrigins } from './envValidation';
 
 export const appConfigLoader = registerAs('app', () => {
   return {
@@ -11,6 +12,10 @@ export const appConfigLoader = registerAs('app', () => {
       return getEnvVar('NODE_ENV', 'development');
     },
 
+    get isProduction() {
+      return this.nodeEnv === 'production';
+    },
+
     get port() {
       return getEnvVar('PORT', 3000);
     },
@@ -19,12 +24,30 @@ export const appConfigLoader = registerAs('app', () => {
       return getEnvVar('WEB_URL', 'http://localhost:3001');
     },
 
-    // Add more config sections as needed
-    // Example:
-    // get database() {
-    //   return {
-    //     url: getEnvVar('DATABASE_URL'),
-    //   };
-    // },
+    get corsOrigins(): string[] {
+      return parseOrigins(getEnvVar('CORS_ORIGINS', this.webUrl));
+    },
+
+    get databaseUrl() {
+      return getEnvVar(
+        'DATABASE_URL',
+        'postgres://starter:starter@localhost:5432/starter'
+      );
+    },
+
+    get originVerifySecret() {
+      return getEnvVar('ORIGIN_VERIFY_SECRET');
+    },
+
+    get swaggerEnabled() {
+      return !this.isProduction || getEnvVar('ENABLE_SWAGGER', false);
+    },
+
+    get throttle() {
+      return {
+        ttlMs: getEnvVar('THROTTLE_TTL_MS', 60_000),
+        limit: getEnvVar('THROTTLE_LIMIT', 100),
+      };
+    },
   };
 });
