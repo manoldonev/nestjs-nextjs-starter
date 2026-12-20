@@ -1,0 +1,15 @@
+**/node_modules
+**/dist
+**/.next
+**/.cloudflare
+**/.vinext
+**/coverage
+**/*.tsbuildinfo
+.git
+.github
+.env
+.env.*
+!.env.template
+.yarn/cache
+.yarn/install-state.gz
+*.md

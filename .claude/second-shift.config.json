@@ -1,0 +1,19 @@
+{
+  "configVersion": 3,
+  "tracker": { "type": "github", "branchPrefix": "claude/" },
+  "commands": {
+    "app": {
+      "lint": "yarn lint",
+      "typecheck": "yarn type-check",
+      "test": "yarn test",
+      "format": "yarn format:check",
+      "lanes": [
+        {
+          "name": "install",
+          "cwd": ".",
+          "commands": ["yarn install --immutable"]
+        }
+      ]
+    }
+  }
+}

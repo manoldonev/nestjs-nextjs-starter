@@ -1,91 +1,117 @@
 # NestJS + Next.js Starter
 
-Full-stack monorepo template with NestJS backend and Next.js frontend.
+A full-stack app template: a NestJS API, a Next.js web app and a Postgres database, with a free-tier path to put it online behind Cloudflare. Built to be worked on with [Claude Code](https://claude.com/claude-code).
 
-## Features
+## Start here: let Claude set it up
 
-- **NestJS 11** - Enterprise-grade TypeScript backend with Swagger docs
-- **Next.js 14** - React Server Components with App Router
-- **Yarn 4 Workspaces** - Monorepo package management
-- **Docker** - Redis for caching/queues
-- **TypeScript** - Full type safety across the stack
-- **ESLint + Prettier** - Consistent code style
-- **Tailwind CSS** - Utility-first styling
+Open [Claude Code](https://claude.com/claude-code) in the folder where you keep projects and paste:
 
-## Quick Start
+```text
+Set me up with a new app from the template manoldonev/nestjs-nextjs-starter.
 
-### Prerequisites
+Done means:
+- The app is my own GitHub repository created from the template (ask me its name and
+  whether it is private or public).
+- Everything it needs is installed: Git, the GitHub CLI signed in, Node 24 via fnm,
+  Yarn via corepack, Docker Desktop, all dependencies, and the local Postgres running,
+  migrated and seeded.
+- It runs locally, and you have confirmed that the web app, the API health check and
+  the API docs respond.
+- second-shift is onboarded: install every plugin in .claude/second-shift.lock.json at
+  user scope (never --scope project), I restart Claude Code in the app folder, then you
+  run /second-shift:onboard and commit what it writes.
+- Whenever I ask to deploy, you take me through DEPLOY.md, from the accounts on the
+  first run to its final checks.
 
-- Node.js 20+
-- Yarn 4
-- Docker (for Redis)
+Ask before installing software or creating anything online. I create the accounts and
+enter passwords, codes, card details and secrets myself: never ask me to paste a secret
+here, and tell me exactly where each one goes.
+```
 
-### Setup
+## Start manually (developers)
+
+You need Git, Node.js 24, Yarn 4 and Docker Desktop.
 
 ```bash
-# Clone the repository
-git clone <your-repo-url>
-cd nestjs-nextjs-starter
+# Node 24 with fnm (reads .nvmrc): https://github.com/Schniz/fnm
+fnm install && fnm use
+corepack enable                  # turns on the Yarn version this repo pins
 
-# Install dependencies
 yarn install
-
-# Copy environment template
 cp .env.template .env
-
-# Start infrastructure (Redis)
-yarn docker:up
-
-# Start development servers
+yarn docker:up && yarn db:migrate && yarn db:seed
 yarn dev
 ```
 
-### URLs
+Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http://localhost:3000/api/docs (API docs). To put it online, follow **[DEPLOY.md](./DEPLOY.md)**.
 
-- **API:** http://localhost:3000/api
-- **API Docs:** http://localhost:3000/api/docs
-- **Web:** http://localhost:3001
+## Work on it with Claude Code
 
-## Project Structure
+Open the folder in Claude Code and trust it: that registers the [second-shift](https://github.com/manoldonev/second-shift) marketplace from `.claude/settings.json`, following `stable` with auto-update. Then install its plugins once, at user scope, so every repo on your machine shares them:
+
+```bash
+for p in second-shift dev-pipeline review-toolkit intake-toolkit audit-toolkit design-toolkit; do
+  claude plugin install "$p@second-shift"
+done
+```
+
+Restart Claude Code, then run `/second-shift:onboard` once per app and commit what it writes; `/second-shift:doctor` checks the install any time after.
+
+- **intake-toolkit**: `/intake-toolkit:intake` turns a rough idea or an issue into a clear, decided plan.
+- **dev-pipeline**: builds a planned issue into a pull request and reviews it.
+- **review-toolkit**: `/review-toolkit:review-lead` reviews any change before you merge it.
+- **audit-toolkit**: a log of every action Claude took in a session.
+- **design-toolkit**: checks screens against a design.
+
+The plugins follow second-shift's `stable` release and update themselves in the background. To freeze a version, set `ref` in `.claude/settings.json` to a release tag. How Claude works in this repo: [CLAUDE.md](./CLAUDE.md).
+
+## What's inside
+
+- **NestJS 11** API: Swagger, validation, helmet, rate limiting, CORS from env, health checks, origin lock for Cloudflare
+- **Next.js 16 + React 19** web app with Tailwind CSS 4 and security headers; builds for Cloudflare Workers via [vinext](https://vinext.dev/)
+- **Postgres 17 + Drizzle ORM** in `packages/db`: schema, SQL migrations, seed, typed client
+- **Yarn 4 workspaces**, TypeScript 5.9, ESLint 9, Prettier
+- **CI**: lint, type-check, test, build, migration check, Docker build, gitleaks, CodeQL, Dependabot
+- **Deploy**: Cloudflare (web and edge security), Render (API), Neon (database), GitHub Actions; only `main` deploys
 
 ```
 .
 ├── apps/
-│   ├── api/          # NestJS backend (port 3000)
+│   ├── api/          # NestJS backend (port 3000), Dockerfile
 │   └── web/          # Next.js frontend (port 3001)
-├── .cursor/          # AI assistant documentation
-├── .context/         # Auto-injection rules
-├── scripts/          # Development scripts
-└── docker-compose.yml
+├── packages/
+│   └── db/           # Drizzle schema, migrations, client
+├── .claude/          # Claude Code settings, rules, second-shift config
+├── docs/             # Architecture, security, decisions
+├── scripts/          # docker.sh, deploy-check.sh
+├── render.yaml       # Render blueprint for the API
+└── DEPLOY.md         # Production setup
 ```
 
 ## Commands
 
-| Command            | Description                   |
-| ------------------ | ----------------------------- |
-| `yarn dev`         | Start all apps in development |
-| `yarn dev:api`     | Start API only                |
-| `yarn dev:web`     | Start web only                |
-| `yarn build`       | Build all workspaces          |
-| `yarn lint`        | Run ESLint                    |
-| `yarn type-check`  | Run TypeScript checks         |
-| `yarn docker:up`   | Start Docker services         |
-| `yarn docker:down` | Stop Docker services          |
-
-## Adding a Database
-
-This template doesn't include a database by default. To add one:
-
-1. Choose your database (PostgreSQL, MySQL, SQLite, etc.)
-2. Install an ORM (Drizzle, Prisma, TypeORM)
-3. Add connection setup to `apps/api`
-4. Update `docker-compose.yml` if needed
+| Command             | Description                                        |
+| ------------------- | -------------------------------------------------- |
+| `yarn dev`          | Start API and web in development                   |
+| `yarn build`        | Build all workspaces                               |
+| `yarn lint`         | ESLint                                             |
+| `yarn type-check`   | TypeScript                                         |
+| `yarn test`         | Unit tests (no database needed)                    |
+| `yarn format`       | Prettier                                           |
+| `yarn docker:up`    | Start Postgres (`yarn docker:up redis` adds Redis) |
+| `yarn docker:down`  | Stop Docker services                               |
+| `yarn db:generate`  | Create a migration after editing the schema        |
+| `yarn db:migrate`   | Apply migrations                                   |
+| `yarn db:seed`      | Insert example rows                                |
+| `yarn deploy:check` | Check a live deployment (see DEPLOY.md)            |
 
 ## Documentation
 
-- [CLAUDE.md](./CLAUDE.md) - AI assistant guide
-- [.cursor/README.md](./.cursor/README.md) - Documentation constitution
-- [.context/INDEX.md](./.context/INDEX.md) - Full documentation index
+- [DEPLOY.md](./DEPLOY.md): production deployment, step by step
+- [CLAUDE.md](./CLAUDE.md): how Claude Code works in this repo
+- [docs/architecture.md](./docs/architecture.md): architecture
+- [docs/security.md](./docs/security.md): security baseline
+- [docs/adr/](./docs/adr/): decisions
 
 ## License
 

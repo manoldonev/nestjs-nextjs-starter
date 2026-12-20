@@ -1,21 +1,77 @@
 import { z } from 'zod';
 
-// Environment variable schema with validation
-// Customize this schema for your project's requirements
-const envSchema = z.object({
-  // Application
-  NODE_ENV: z.enum(['development', 'production']).default('development'),
-  APP_NAME: z.string().default('starter-api'),
-  PORT: z.coerce.number().int().positive().default(3000),
-  WEB_URL: z.string().url().default('http://localhost:3001'),
+const LOCAL_DATABASE_URL = 'postgres://starter:starter@localhost:5432/starter';
 
-  // Add your environment variables here
-  // Example:
-  // DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  // REDIS_HOST: z.string().min(1, 'REDIS_HOST is required'),
-});
+const booleanString = z
+  .enum(['true', 'false'])
+  .default('false')
+  .transform((value) => value === 'true');
 
-// Adapter for NestJS ConfigModule - wraps Zod schema to provide .validate() method
+export const envSchema = z
+  .object({
+    NODE_ENV: z
+      .enum(['development', 'production', 'test'])
+      .default('development'),
+    APP_NAME: z.string().default('starter-api'),
+    PORT: z.coerce.number().int().positive().default(3000),
+    WEB_URL: z.url().default('http://localhost:3001'),
+    CORS_ORIGINS: z.string().optional(),
+    DATABASE_URL: z.string().optional(),
+    ORIGIN_VERIFY_SECRET: z.string().optional(),
+    ENABLE_SWAGGER: booleanString,
+    THROTTLE_TTL_MS: z.coerce.number().int().positive().default(60_000),
+    THROTTLE_LIMIT: z.coerce.number().int().positive().default(100),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') {
+      return;
+    }
+    if (!env.DATABASE_URL) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['DATABASE_URL'],
+        message: 'is required in production',
+      });
+    }
+    if (!env.ORIGIN_VERIFY_SECRET || env.ORIGIN_VERIFY_SECRET.length < 32) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['ORIGIN_VERIFY_SECRET'],
+        message: 'must be at least 32 characters in production',
+      });
+    }
+    const origins = parseOrigins(env.CORS_ORIGINS);
+    if (origins.length === 0) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CORS_ORIGINS'],
+        message: 'is required in production',
+      });
+    }
+    if (origins.some((origin) => origin.includes('*'))) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['CORS_ORIGINS'],
+        message: 'must not contain a wildcard in production',
+      });
+    }
+  })
+  .transform((env) => ({
+    ...env,
+    DATABASE_URL: env.DATABASE_URL ?? LOCAL_DATABASE_URL,
+    CORS_ORIGINS: env.CORS_ORIGINS ?? env.WEB_URL,
+  }));
+
+export type Env = z.output<typeof envSchema>;
+
+export function parseOrigins(value: string | undefined): string[] {
+  return (value ?? '')
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+}
+
+// Adapter for NestJS ConfigModule, which expects an object with validate().
 export const validationSchema = {
   validate: (config: Record<string, unknown>) => {
     const result = envSchema.safeParse(config);
