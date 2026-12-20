@@ -50,7 +50,7 @@
     "deploy:check": "./scripts/deploy-check.sh"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
+    "@eslint/js": "^10.0.1",
     "@types/node": "^24.19.5",
     "eslint": "^9.39.5",
     "eslint-config-prettier": "^10.1.8",
