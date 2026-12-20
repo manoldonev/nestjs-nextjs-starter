@@ -1,13 +1,17 @@
 version: 2
 updates:
+  # At most two npm PRs a week: one for minor + patch bumps, one for every
+  # major bump. NestJS majors move together, so they land in the same PR.
   - package-ecosystem: npm
     directory: /
     schedule:
       interval: weekly
-    open-pull-requests-limit: 10
+    open-pull-requests-limit: 3
     groups:
       minor-and-patch:
         update-types: [minor, patch]
+      major:
+        update-types: [major]
     ignore:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
@@ -20,7 +24,12 @@ updates:
       actions:
         patterns: ['*']
 
+  # The image tracks the Node LTS line in package.json engines (>=24 <25);
+  # move to the next LTS by hand.
   - package-ecosystem: docker
     directory: /apps/api
     schedule:
       interval: weekly
+    ignore:
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
