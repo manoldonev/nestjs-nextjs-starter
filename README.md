@@ -51,7 +51,7 @@ Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http:/
 
 Is your copy private? [Set a budget for GitHub Actions](./docs/ci.md#set-a-budget) before the first pull request: the free minutes are limited there.
 
-Private or public: [turn on security updates](./docs/ci.md#turn-on-security-updates), so that Dependabot proposes a fix for a vulnerable package at once.
+Private or public: [turn on security updates](./docs/ci.md#turn-on-security-updates), so that Dependabot proposes a fix for a vulnerable npm package at once.
 
 ## Work on it with Claude Code
 
