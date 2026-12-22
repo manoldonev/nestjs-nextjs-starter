@@ -23,6 +23,20 @@ Source: [Setting up budgets](https://docs.github.com/en/billing/how-tos/set-up-b
 
 ---
 
+## Turn on security updates
+
+For every repository, private or public. It takes 1 minute. The template asks Dependabot for normal updates once a month. A fix for a vulnerable package comes at once only when these settings are on:
+
+1. In your repository on GitHub, open **Settings** → **Advanced Security**.
+2. Next to **Dependabot alerts**, click **Enable**.
+3. Next to **Dependabot security updates**, click **Enable**.
+
+**Success:** both show **Disable** instead of **Enable**.
+
+Source: [Configuring Dependabot security updates](https://docs.github.com/en/code-security/dependabot/dependabot-security-updates/configuring-dependabot-security-updates).
+
+---
+
 ## Prices (checked 2026-12-22)
 
 | What                                   | Private repository                                               |
@@ -36,14 +50,12 @@ Sources: [runner prices](https://docs.github.com/en/billing/reference/actions-ru
 
 ### What a run of this template costs
 
-| Run                                        | Before: four jobs | Now                        |
-| ------------------------------------------ | ----------------- | -------------------------- |
-| Push to a draft                            | 8 min, $0.048     | nothing                    |
-| Push to a ready pull request, sources only | 8 min, $0.048     | 2 min, $0.012              |
-| The same, and the API image is built       | 8 min, $0.048     | 3 min, $0.018              |
-| Markdown only                              | 8 min, $0.048     | 1 min, $0.006              |
-| Merge, same files passed already           | 7 min, $0.042     | 2 min slim, $0.004         |
-| Merge, everything runs again               | 7 min, $0.042     | 3 min + 2 min slim, $0.022 |
+| Run                                  | Cost                                  |
+| ------------------------------------ | ------------------------------------- |
+| Push to a draft                      | nothing                               |
+| Push to a ready pull request         | 2 to 3 min, $0.012 to $0.018          |
+| Merge, the same files passed already | 2 min slim, $0.004                    |
+| Merge, everything runs again         | 2 to 3 min + 2 min slim, up to $0.022 |
 
 These are estimates: the job times of real runs in the public template, rounded up and multiplied by the private price. Public runners have 4 cores and private ones 2, so expect more minutes, and more again as your app grows. The jobs that deploy come on top.
 
@@ -53,10 +65,9 @@ These are estimates: the job times of real runs in the public template, rounded 
 
 - **A draft pull request runs no CI.** Mark it ready when it is done. Each later push runs everything again.
 - **One job, not four.** Checkout, setup and install run once, and only one job rounds up.
-- **Markdown only:** the secret scan runs alone.
 - **`main` does not repeat a run.** When a pull request passes, its run leaves an artifact named after the git tree. A push to `main` with the same tree skips the checks, and Deploy starts as usual. In any doubt (another change was merged in between, the artifact is older than 3 days, the lookup fails) everything runs.
-- **The API image is built only when a file changes that can break it alone**: the Dockerfile, a `package.json`, the lockfile, a build config. Every full run on `main` builds it too.
-- **`ubuntu-slim`** for small jobs, a time limit on every job, Dependabot once a month (security updates still come at once), and Jest on all cores.
+- **The API image is built in every run.** Its layers are cached, and a skipped run on `main` relies on it.
+- **`ubuntu-slim`** for small jobs, a time limit on every job, and Dependabot once a month. Security updates come at once if you [turned them on](#turn-on-security-updates).
 
 Public and private repositories run the same CI. A switch would need setup, and the private path would then never be tested in the template. Only CodeQL differs, because it needs a paid add-on in a private repository: it starts in a public one and turns itself on if you publish yours.
 
@@ -64,16 +75,15 @@ Public and private repositories run the same CI. A switch would need setup, and 
 
 ## What CI does not catch
 
-- **A broken image from a source file.** If a pull request changes only sources and the image breaks (for example an import of a package that `apps/api/package.json` does not list), CI passes and Render's build fails. Render keeps the old version online. To check: `docker build -f apps/api/Dockerfile .`
-- **A badly formatted Markdown file** in a Markdown-only pull request. The run on `main` then fails and Deploy waits. Run `yarn format` before you commit.
-- **Anything in a draft.** Run `yarn lint`, `yarn type-check`, `yarn test` and `yarn build` yourself.
+- **Anything in a draft.** Run `yarn format:check`, `yarn lint`, `yarn type-check`, `yarn test` and `yarn build` yourself.
+- **A secret that is in the history but no longer in the files.** The skip on `main` compares files, and the secret scan reads commits: a secret pushed straight to `main` in one commit and removed in the next is not scanned if the final files passed before. The next full run finds it.
 - **A new outside problem on `main`** (a package or base image that changed after the pull request passed), when the run is not repeated.
 
 ---
 
 ## Rules for a new workflow
 
-1. Add a step to the `checks` job before you add a job, and a job before you add a workflow.
+1. Add a step to the `checks` job before you add a job, and a job before you add a workflow. Put the step above "Note which files passed", or `main` counts files as tested that failed it.
 2. Use `ubuntu-slim` when the job needs no Docker and little work.
 3. Set `timeout-minutes` on every job. The default is 6 hours.
 4. Skip drafts, and set `concurrency` with `cancel-in-progress` for pull requests. Never cancel a deploy.

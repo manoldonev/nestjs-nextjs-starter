@@ -64,7 +64,6 @@
       "**/*.ts"
     ],
     "coverageDirectory": "../coverage",
-    "testEnvironment": "node",
-    "maxWorkers": "100%"
+    "testEnvironment": "node"
   }
 }

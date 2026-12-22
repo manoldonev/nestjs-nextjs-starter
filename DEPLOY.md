@@ -32,10 +32,11 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 - A **GitHub** account with this repository in it.
 - A **domain name** (for example `yourapp.com`). This is the one thing that costs money, about $10 a year. Cloudflare's protection only works on a domain you control.
 - A **GitHub Actions budget**, if the repository is private: [set it](./docs/ci.md#set-a-budget) (3 minutes). When the free minutes run out, checks and deploys stop, or GitHub starts to charge your card.
+- **Dependabot security updates**: [turn them on](./docs/ci.md#turn-on-security-updates) (1 minute). They are a setting of your repository, so the template cannot do it for you.
 - A **payment card**. Cloudflare asks for one to turn on its free Zero Trust plan and does not charge it. Render and Neon do not need one for their free plans.
 - A **password manager** or a notes file only you can open, to keep the values you copy along the way.
 
-## Free plan limits (checked 2026-12-20)
+## Free plan limits (checked 2026-12-20, GitHub Actions 2026-12-22)
 
 | Service                        | What the free plan gives you                                                                                                                  | Source                                                                                                                                      |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |

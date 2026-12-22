@@ -51,7 +51,6 @@
     "transform": {
       "^.+\\.ts$": "ts-jest"
     },
-    "testEnvironment": "node",
-    "maxWorkers": "100%"
+    "testEnvironment": "node"
   }
 }

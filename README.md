@@ -17,6 +17,8 @@ Done means:
   migrated and seeded.
 - If it is private: I have set a budget for GitHub Actions with a hard stop. Take me
   through "Set a budget" in docs/ci.md and wait until I say it is saved.
+- Dependabot alerts and security updates are on: take me through "Turn on security
+  updates" in docs/ci.md.
 - It runs locally, and you have confirmed that the web app, the API health check and
   the API docs respond.
 - second-shift is onboarded: install every plugin in .claude/second-shift.lock.json at
@@ -48,6 +50,8 @@ yarn dev
 Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http://localhost:3000/api/docs (API docs). To put it online, follow **[DEPLOY.md](./DEPLOY.md)**.
 
 Is your copy private? [Set a budget for GitHub Actions](./docs/ci.md#set-a-budget) before the first pull request: the free minutes are limited there.
+
+Private or public: [turn on security updates](./docs/ci.md#turn-on-security-updates), so that Dependabot proposes a fix for a vulnerable package at once.
 
 ## Work on it with Claude Code
 
@@ -115,7 +119,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 - [CLAUDE.md](./CLAUDE.md): how Claude Code works in this repo
 - [docs/architecture.md](./docs/architecture.md): architecture
 - [docs/security.md](./docs/security.md): security baseline
-- [docs/ci.md](./docs/ci.md): what CI costs, how it saves, how to set a budget
+- [docs/ci.md](./docs/ci.md): what CI costs, how it saves, how to set a budget and turn on security updates
 - [docs/adr/](./docs/adr/): decisions
 
 ## License
