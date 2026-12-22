@@ -13,11 +13,14 @@ permissions:
 
 jobs:
   # Code scanning on a private repo needs the paid Code Security add-on, so a
-  # private repo skips the scan. Asked through the API because a scheduled
-  # run's event carries no repository object.
+  # private repo skips the scan. A push or pull request says that it is private,
+  # so there no job starts. A scheduled run's event carries no repository object,
+  # so that one asks the API.
   visibility:
     name: Check repository visibility
-    runs-on: ubuntu-latest
+    if: github.event.repository.private != true
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
     outputs:
       private: ${{ steps.check.outputs.private }}
     steps:
@@ -31,6 +34,7 @@ jobs:
     needs: visibility
     if: needs.visibility.outputs.private == 'false'
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     permissions:
       security-events: write
       contents: read

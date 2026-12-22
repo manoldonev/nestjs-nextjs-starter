@@ -138,7 +138,7 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 | HTTP headers  | `helmet` (API), `next.config.ts` (web)            | HSTS, nosniff, frame denial, CSP.                                                                                                                             |
 | Swagger       | `main.ts`                                         | Off in production unless `ENABLE_SWAGGER=true`, set only behind Cloudflare Access.                                                                            |
 | Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [DEPLOY.md](../DEPLOY.md) step 3).                                                      |
-| CI            | `.github/workflows/`                              | Actions pinned by commit SHA, gitleaks, CodeQL, Dependabot.                                                                                                   |
+| CI            | `.github/workflows/`                              | Actions pinned by commit SHA, gitleaks, CodeQL (public repositories), Dependabot.                                                                             |
 
 ---
 

@@ -26,6 +26,10 @@ Always use `yarn`, never npm or pnpm. Before a commit, `yarn lint`, `yarn type-c
 - TypeScript: explicit return types on exported functions; `unknown` instead of `any`.
 - Commits: conventional commits (`feat(api): …`, `fix(web): …`).
 
+## CI costs
+
+In a private repository every Actions job costs money and rounds up to a whole minute. Before you add or change a workflow, follow the rules in [docs/ci.md](docs/ci.md#rules-for-a-new-workflow); open pull requests as drafts and mark them ready once, when they are done.
+
 ## Security
 
 The baseline is part of the product; keep it intact:
