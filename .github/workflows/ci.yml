@@ -1,80 +1,151 @@
 name: CI
 
+# In a private repository Actions minutes cost money, and each job rounds up to a
+# whole minute. So one job does everything. Why and what it saves: docs/ci.md.
+#
+# - A draft pull request runs nothing. Mark it ready to get the checks.
+# - A pull request that changes only Markdown gets the secret scan alone.
+# - A push to main runs everything, unless exactly the same files passed in a
+#   pull request before. Deploy starts from the result of a push to main.
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  # Drafts have a group of their own: their empty run must not cancel the real one
+  # when a pull request is marked ready at once.
+  group: ci-${{ github.ref }}-${{ github.event.pull_request.draft }}
   cancel-in-progress: true
 
 jobs:
+  # In doubt this answers nothing, and then everything runs.
+  tested:
+    name: Did the same files pass already?
+    if: github.event_name == 'push'
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+    steps:
+      - id: find
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          api() { gh api "repos/$GITHUB_REPOSITORY/$1" --jq "$2"; }
+          find_run() {
+            local tree ids id
+            tree="$(api "git/commits/$GITHUB_SHA" '.tree.sha')" || return
+            [[ "$tree" =~ ^[0-9a-f]{40}$ ]] || return
+            # The repository of the branch is this one, so no fork counts.
+            ids="$(api "actions/artifacts?name=tested-$tree&per_page=100" \
+              '.artifacts[] | select(.expired | not) | .workflow_run | select(.repository_id == .head_repository_id) | .id')" || return
+            for id in $ids; do
+              # The run ended well, and it is a run of this workflow.
+              if [ "$(api "actions/runs/$id" '[.path, .event, .status, .conclusion] | join(" ")')" = \
+                ".github/workflows/ci.yml pull_request completed success" ]; then
+                echo "$id"
+                return
+              fi
+            done
+          }
+          run="$(find_run)" || run=
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          if [ -n "$run" ]; then
+            echo "::notice::The same files passed in $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$run"
+          fi
+
   checks:
-    name: Lint, type-check, test, build
+    name: Secret scan, lint, type-check, test, build
+    needs: tested
+    # `always()`, because `tested` does not run for a pull request and can fail.
+    if: >-
+      always() && !cancelled() && needs.tested.outputs.run == '' &&
+      (github.event_name == 'push' || !github.event.pull_request.draft)
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
+          fetch-depth: 0
           persist-credentials: false
 
+      - name: Secret scan (gitleaks)
+        run: |
+          docker run --rm -v "$PWD:/repo" \
+            -e GIT_CONFIG_COUNT=1 \
+            -e GIT_CONFIG_KEY_0=safe.directory \
+            -e GIT_CONFIG_VALUE_0='*' \
+            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git --redact --verbose /repo
+
+      # A pull request is checked out as its merge into main, so the first parent
+      # of HEAD is main. In doubt, everything runs.
+      - name: What changes?
+        id: changes
+        run: |
+          code=true
+          image=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            if [ -n "$files" ]; then
+              if ! grep -qv '\.md$' <<<"$files"; then code=false; fi
+              # `yarn build` compiles the same sources as the image. Only these
+              # files can break the image alone.
+              if ! grep -qE '(^|/)(Dockerfile|\.dockerignore|package\.json|yarn\.lock|\.yarnrc\.yml|nest-cli\.json|tsconfig[^/]*\.json|ci\.yml)$' <<<"$files"; then
+                image=false
+              fi
+            fi
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          echo "image=$image" >> "$GITHUB_OUTPUT"
+
+      # Beside the next steps. "Postgres answers" waits for it.
+      - name: Start Postgres
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          docker run -d --name postgres -p 5432:5432 \
+            -e POSTGRES_USER=starter -e POSTGRES_PASSWORD=starter -e POSTGRES_DB=starter \
+            postgres:17-alpine > "$RUNNER_TEMP/postgres.log" 2>&1 &
+
       - run: corepack enable
+        if: steps.changes.outputs.code == 'true'
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.changes.outputs.code == 'true'
         with:
           node-version-file: .nvmrc
           cache: yarn
 
       - run: yarn install --immutable
+        if: steps.changes.outputs.code == 'true'
       - run: yarn format:check
+        if: steps.changes.outputs.code == 'true'
       - run: yarn lint
+        if: steps.changes.outputs.code == 'true'
       - run: yarn type-check
+        if: steps.changes.outputs.code == 'true'
       - run: yarn test
+        if: steps.changes.outputs.code == 'true'
       - run: yarn build
+        if: steps.changes.outputs.code == 'true'
 
       - name: Build web for Cloudflare Workers
+        if: steps.changes.outputs.code == 'true'
         run: yarn workspace @starter/web build:vinext
         env:
           NEXT_PUBLIC_API_URL: https://api.example.com/api
 
-  migrations:
-    name: Migrations apply to a fresh Postgres
-    runs-on: ubuntu-latest
-    services:
-      postgres:
-        image: postgres:17-alpine
-        env:
-          POSTGRES_USER: starter
-          POSTGRES_PASSWORD: starter
-          POSTGRES_DB: starter
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U starter -d starter"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
-    env:
-      DATABASE_URL: postgres://starter:starter@localhost:5432/starter
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - run: corepack enable
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: yarn
-
-      - run: yarn install --immutable
-
       - name: Schema and migrations agree
+        if: steps.changes.outputs.code == 'true'
         run: |
           yarn workspace @starter/db check
           yarn db:generate --name ci-drift-check
@@ -84,26 +155,40 @@ jobs:
             exit 1
           fi
 
+      - name: Postgres answers
+        if: steps.changes.outputs.code == 'true'
+        run: |
+          for _ in $(seq 60); do
+            if docker exec postgres pg_isready -h 127.0.0.1 -U starter -d starter; then exit 0; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/postgres.log"
+          exit 1
+
       - name: Apply migrations
+        if: steps.changes.outputs.code == 'true'
         run: yarn db:migrate
+        env:
+          DATABASE_URL: postgres://starter:starter@localhost:5432/starter
 
       - name: Re-applying is a no-op
+        if: steps.changes.outputs.code == 'true'
         run: yarn db:migrate
+        env:
+          DATABASE_URL: postgres://starter:starter@localhost:5432/starter
 
       - name: Seed
+        if: steps.changes.outputs.code == 'true'
         run: yarn db:seed
-
-  api-image:
-    name: API Docker image builds
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
+        env:
+          DATABASE_URL: postgres://starter:starter@localhost:5432/starter
 
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+        if: steps.changes.outputs.code == 'true' && steps.changes.outputs.image == 'true'
 
-      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+      - name: API Docker image builds
+        if: steps.changes.outputs.code == 'true' && steps.changes.outputs.image == 'true'
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           file: apps/api/Dockerfile
@@ -111,20 +196,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  secrets-scan:
-    name: Secret scan (gitleaks)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-
-      - name: Run gitleaks
+      # Last, so it exists only when everything above passed. The push to main
+      # looks for it. HEAD is the merge into main here, not the branch.
+      - name: Note which files passed
+        id: passed
+        if: github.event_name == 'pull_request' && steps.changes.outputs.code == 'true'
         run: |
-          docker run --rm -v "$PWD:/repo" \
-            -e GIT_CONFIG_COUNT=1 \
-            -e GIT_CONFIG_KEY_0=safe.directory \
-            -e GIT_CONFIG_VALUE_0='*' \
-            ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
-            git --redact --verbose /repo
+          tree="$(git rev-parse 'HEAD^{tree}')"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "$tree" > "$RUNNER_TEMP/tree"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.passed.outputs.tree != ''
+        with:
+          name: tested-${{ steps.passed.outputs.tree }}
+          path: ${{ runner.temp }}/tree
+          retention-days: 3
+          overwrite: true

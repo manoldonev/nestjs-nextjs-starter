@@ -31,6 +31,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 
 - A **GitHub** account with this repository in it.
 - A **domain name** (for example `yourapp.com`). This is the one thing that costs money, about $10 a year. Cloudflare's protection only works on a domain you control.
+- A **GitHub Actions budget**, if the repository is private: [set it](./docs/ci.md#set-a-budget) (3 minutes). When the free minutes run out, checks and deploys stop, or GitHub starts to charge your card.
 - A **payment card**. Cloudflare asks for one to turn on its free Zero Trust plan and does not charge it. Render and Neon do not need one for their free plans.
 - A **password manager** or a notes file only you can open, to keep the values you copy along the way.
 
@@ -47,6 +48,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 | Cloudflare Bot Fight Mode      | Free, whole-domain, cannot be switched off for single paths.                                                                                  | [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)                                                        |
 | Cloudflare Transform Rules     | Available on all plans. The number of rules on Free (10) is **unverified**.                                                                   | [Transform Rules](https://developers.cloudflare.com/rules/transform/)                                                                       |
 | Render deploy hooks            | A secret URL that starts a deploy. Whether the free plan includes them is **unverified**.                                                     | [Deploy hooks](https://render.com/docs/deploy-hooks)                                                                                        |
+| GitHub Actions                 | Free for public repositories. Private: $12 of usage a month, which is 2,000 minutes of the standard Linux runner.                             | [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)                                               |
 
 Free plans change often. If a number here disagrees with the provider's page, the provider is right.
 

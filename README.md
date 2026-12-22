@@ -15,6 +15,8 @@ Done means:
 - Everything it needs is installed: Git, the GitHub CLI signed in, Node 24 via fnm,
   Yarn via corepack, Docker Desktop, all dependencies, and the local Postgres running,
   migrated and seeded.
+- If it is private: I have set a budget for GitHub Actions with a hard stop. Take me
+  through "Set a budget" in docs/ci.md and wait until I say it is saved.
 - It runs locally, and you have confirmed that the web app, the API health check and
   the API docs respond.
 - second-shift is onboarded: install every plugin in .claude/second-shift.lock.json at
@@ -45,6 +47,8 @@ yarn dev
 
 Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http://localhost:3000/api/docs (API docs). To put it online, follow **[DEPLOY.md](./DEPLOY.md)**.
 
+Is your copy private? [Set a budget for GitHub Actions](./docs/ci.md#set-a-budget) before the first pull request: the free minutes are limited there.
+
 ## Work on it with Claude Code
 
 Open the folder in Claude Code and trust it: that registers the [second-shift](https://github.com/manoldonev/second-shift) marketplace from `.claude/settings.json`, following `stable` with auto-update. Then install its plugins once, at user scope, so every repo on your machine shares them:
@@ -71,7 +75,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 - **Next.js 16 + React 19** web app with Tailwind CSS 4 and security headers; builds for Cloudflare Workers via [vinext](https://vinext.dev/)
 - **Postgres 17 + Drizzle ORM** in `packages/db`: schema, SQL migrations, seed, typed client
 - **Yarn 4 workspaces**, TypeScript 5.9, ESLint 9, Prettier
-- **CI**: lint, type-check, test, build, migration check, Docker build, gitleaks, CodeQL, Dependabot
+- **CI**: lint, type-check, test, build, migration check, Docker build, gitleaks, CodeQL (public repositories), Dependabot; built to [spend few Actions minutes](./docs/ci.md)
 - **Deploy**: Cloudflare (web and edge security), Render (API), Neon (database), GitHub Actions; only `main` deploys
 
 ```
@@ -111,6 +115,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 - [CLAUDE.md](./CLAUDE.md): how Claude Code works in this repo
 - [docs/architecture.md](./docs/architecture.md): architecture
 - [docs/security.md](./docs/security.md): security baseline
+- [docs/ci.md](./docs/ci.md): what CI costs, how it saves, how to set a budget
 - [docs/adr/](./docs/adr/): decisions
 
 ## License
