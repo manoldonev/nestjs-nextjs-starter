@@ -34,6 +34,19 @@ Source: [Setting up budgets](https://docs.github.com/en/billing/how-tos/set-up-b
 
 Sources: [runner prices](https://docs.github.com/en/billing/reference/actions-runner-pricing), [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions). If a number here disagrees with GitHub's page, GitHub is right.
 
+### What a run of this template costs
+
+| Run                                        | Before: four jobs | Now                        |
+| ------------------------------------------ | ----------------- | -------------------------- |
+| Push to a draft                            | 8 min, $0.048     | nothing                    |
+| Push to a ready pull request, sources only | 8 min, $0.048     | 2 min, $0.012              |
+| The same, and the API image is built       | 8 min, $0.048     | 3 min, $0.018              |
+| Markdown only                              | 8 min, $0.048     | 1 min, $0.006              |
+| Merge, same files passed already           | 7 min, $0.042     | 2 min slim, $0.004         |
+| Merge, everything runs again               | 7 min, $0.042     | 3 min + 2 min slim, $0.022 |
+
+These are estimates: the job times of real runs in the public template, rounded up and multiplied by the private price. Public runners have 4 cores and private ones 2, so expect more minutes, and more again as your app grows. The jobs that deploy come on top.
+
 ---
 
 ## How the workflows save
