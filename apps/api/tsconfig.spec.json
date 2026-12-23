@@ -1,0 +1,8 @@
+{
+  // For jest only. `yarn type-check` checks the types of the specs, so ts-jest
+  // compiles each file on its own and does not check them a second time.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "isolatedModules": true
+  }
+}
