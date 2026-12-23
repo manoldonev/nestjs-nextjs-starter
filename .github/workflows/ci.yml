@@ -77,6 +77,23 @@ jobs:
           fetch-depth: 0
           persist-credentials: false
 
+      # GitHub makes the merge commit of a pull request when it works out whether
+      # the pull request can be merged, and keeps it when main moves on. Checks
+      # against an old main say nothing about the files that the merge gives, and
+      # the push to main runs everything once more.
+      - name: Merge into the main of now
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: |
+          if [ "$(git rev-parse HEAD^1)" != "$(git rev-parse "$BASE")" ]; then
+            branch="$(git rev-parse HEAD^2)"
+            git checkout --detach "$BASE"
+            git -c user.name=ci -c user.email=ci@localhost \
+              merge --no-ff --no-edit "$branch"
+            echo "::notice::Merged into $(git rev-parse "$BASE"), the main of now"
+          fi
+
       - name: Secret scan (gitleaks)
         run: |
           docker run --rm -v "$PWD:/repo" \
@@ -167,6 +184,14 @@ jobs:
         id: passed
         if: github.event_name == 'pull_request'
         run: |
+          # The steps of this run come from GITHUB_SHA. When main has a newer
+          # ci.yml, this run says nothing about its checks, and the push to main
+          # must run everything.
+          if [ "$(git rev-parse "$GITHUB_SHA:.github/workflows/ci.yml")" != \
+            "$(git rev-parse HEAD:.github/workflows/ci.yml)" ]; then
+            echo "::notice::ci.yml changed on main after this run was made. The push to main runs everything."
+            exit 0
+          fi
           tree="$(git rev-parse 'HEAD^{tree}')"
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
           echo "$tree" > "$RUNNER_TEMP/tree"
