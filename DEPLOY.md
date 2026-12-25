@@ -96,6 +96,8 @@ Pick one:
 
    Click **Run**. Why: a user created this way is not a Neon admin, so a bug in the app cannot drop tables or create users ([Neon docs](https://neon.com/docs/manage/database-access)). The `ALTER DEFAULT PRIVILEGES` lines let it use tables that future migrations create.
 
+   The template's app writes to the database (it creates notes), so this user may change rows. If your app only reads, give it less: in both places write `GRANT SELECT` instead of `GRANT SELECT, INSERT, UPDATE, DELETE`, and leave out the two statements about `SEQUENCES`.
+
 4. Click **Connect** again, choose role **app_user**, turn **Connection pooling on**, copy the string. If the password shows as `****`, paste your password in its place. Save it as **APP connection string**.
 
 **Success:** two connection strings saved; both end with `sslmode=require`.
@@ -165,9 +167,9 @@ Cloudflare will add a secret header to every request it forwards. The API refuse
 4. **Modify request header**: **Set static**. Header name `X-Origin-Verify`. Value: the Origin secret.
 5. Click **Deploy**.
 
-**Success:** `https://api.yourapp.com/api/health` now shows JSON with `"database":"up"` (after step 10 has run the migrations, `"down"` before is fine), while `Render URL/api/health` still shows `Forbidden`.
+**Success:** `https://api.yourapp.com/api/health` now shows JSON with `"database":"up"` (it only tests the connection, so it does not wait for the migrations of step 10), while `Render URL/api/health` still shows `Forbidden`.
 
-**If this fails:** `Forbidden` through `api.yourapp.com` means the header value does not match. Copy the Origin secret again from Render, with no spaces before or after. Docs: [request header rules](https://developers.cloudflare.com/rules/transform/request-header-modification/create-dashboard/).
+**If this fails:** `Forbidden` through `api.yourapp.com` means the header value does not match. Copy the Origin secret again from Render, with no spaces before or after. `"database":"down"` means the API cannot reach the database: check `DATABASE_URL` in Render against the APP connection string. Docs: [request header rules](https://developers.cloudflare.com/rules/transform/request-header-modification/create-dashboard/).
 
 ## Step 8. Turn on Cloudflare's protection (10 minutes)
 
@@ -204,6 +206,8 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 
 **Success:** 4 secrets and 3 variables listed.
 
+**From this moment deploys are live:** the next change that lands on `main` and passes CI goes to production, even before you do step 10.
+
 **If this fails:** if a later deploy says the token lacks permission to add the domain, edit the token and add **Zone** → **DNS** → **Edit** for your domain (whether the template already covers it is **unverified**).
 
 ## Step 10. First deploy (10 minutes)
@@ -211,11 +215,13 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 1. GitHub → **Actions** → **Deploy** → **Run workflow** → **Run workflow**.
 2. Watch the jobs: **Apply database migrations**, then **Deploy API to Render** and **Deploy web to Cloudflare Workers**.
 
-From now on this runs by itself after every change merged to `main` that passes CI.
+From now on this runs by itself after every change that lands on `main` and passes CI. **Nobody is asked first:** it changes the production database, then deploys the API and the website. Your review before the merge is the approval. Undoing a merge does not undo its database change. To stop deploys for a while, see [Pausing deploys](#day-to-day).
+
+GitHub can ask a person to approve each deploy ("required reviewers"), but on the Free, Pro and Team plans only in public repositories ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)), and the template does not set it up.
 
 **Success:** all jobs green. `https://yourapp.com` shows the welcome page, and its **Check API health** button shows `"database":"up"`.
 
-**If this fails:** click the red job and read the last lines.
+**If this fails:** click the red job and read the last lines. If no job is red but the migrate and deploy jobs are grey (skipped), read the notice on the run's **Summary** page.
 
 - `Deploy skipped. Not set yet: …` lists the secrets or variables still missing.
 - A migrate error mentioning a password or SSL: re-copy the OWNER connection string into `DATABASE_URL_MIGRATIONS`.
@@ -253,6 +259,7 @@ Every `FAIL` line says what to fix. Engineers can run the same check locally wit
 
 - **The first visit after a quiet period is slow** (about a minute): Render's free plan sleeps after 15 idle minutes. This is expected.
 - **Changing the database layout:** edit `packages/db/src/schema.ts`, run `yarn db:generate`, commit the new file in `packages/db/migrations`. The deploy applies it.
+- **Pausing deploys:** GitHub → **Actions** → **Deploy** → **⋯** menu → **Disable workflow**. Merges to `main` then change nothing in production. To resume, click **Enable workflow**, then **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
 - **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save; then update the value in the Cloudflare `Origin verify` rule. The API refuses traffic for the minute in between.
 - **Secrets live only** in Render's Environment page, GitHub's Actions secrets, and Neon. Never paste them into code, issues or chat.
 
