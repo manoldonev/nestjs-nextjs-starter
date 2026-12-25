@@ -1,7 +1,7 @@
 # Security Guidelines
 
 **Source of Truth for:** Security requirements, validation, authentication
-**Last Updated:** 2026-12-20
+**Last Updated:** 2026-12-25
 **Related:** [CLAUDE.md](../CLAUDE.md), [.claude/rules/api.md](../.claude/rules/api.md)
 
 > If updating security requirements, update HERE ONLY.
@@ -140,6 +140,12 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 | Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [DEPLOY.md](../DEPLOY.md) step 3).                                                      |
 | CI            | `.github/workflows/`                              | Actions pinned by commit SHA, gitleaks, CodeQL (public repositories), Dependabot.                                                                             |
 
+### Deployments
+
+- **The switch.** The Deploy workflow builds, migrates and ships only while the repository variable `DEPLOY_ENABLED` is exactly `true`. This holds for pushes and for manual runs. Render with "After CI Checks Pass" and Vercel deploy by themselves and do not read it.
+- **The API image.** The Deploy workflow builds it before the migration, in a job without a secret. A broken image stops the deploy before the database changes.
+- **No shared cache.** No Deploy job with secrets restores an Actions cache or an artifact of a CI run.
+
 ---
 
 ## Authentication (Future)
@@ -164,4 +170,4 @@ When adding authentication:
 
 ---
 
-**Last Updated:** 2026-12-20
+**Last Updated:** 2026-12-25

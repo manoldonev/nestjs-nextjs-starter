@@ -13,7 +13,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 - **Website** runs on Cloudflare Workers (Cloudflare's servers all over the world).
 - **API** (the backend) runs as a Docker container on Render.
 - **Database** is Postgres on Neon.
-- **GitHub Actions** deploys everything each time code lands on `main` and passes checks.
+- **GitHub Actions** deploys everything each time code lands on `main` and passes checks, while deployments are on (step 10).
 
 ## Words used here
 
@@ -138,7 +138,7 @@ On the **Secrets** tab click **New repository secret**:
 
 **If this fails:** open **Logs**. `Validation failed: …` names the setting that is missing or wrong; fix it under **Environment** and click **Manual Deploy**.
 
-If there is no **Deploy Hook** section on your plan, skip item 6 and instead set **Settings** → **Auto-Deploy** to **After CI Checks Pass**. Leave `RENDER_DEPLOY_HOOK_URL` out of step 9. Render then deploys on its own; the trade-off is that it may start before the migrations job finishes.
+If there is no **Deploy Hook** section on your plan, skip item 6 and instead set **Settings** → **Auto-Deploy** to **After CI Checks Pass**. Leave `RENDER_DEPLOY_HOOK_URL` out of step 9. Render then deploys on its own; the trade-off is that it may start before the migrations job finishes. This way also does not obey the deployment switch of step 10: Render deploys while deployments are off.
 
 ## Step 6. Put the API behind Cloudflare (20 minutes)
 
@@ -206,24 +206,27 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 
 **Success:** 4 secrets and 3 variables listed.
 
-**From this moment deploys are live:** the next change that lands on `main` and passes CI goes to production, even before you do step 10.
+Nothing is deployed yet: deployments stay off until you switch them on in step 10.
 
 **If this fails:** if a later deploy says the token lacks permission to add the domain, edit the token and add **Zone** → **DNS** → **Edit** for your domain (whether the template already covers it is **unverified**).
 
 ## Step 10. First deploy (10 minutes)
 
-1. GitHub → **Actions** → **Deploy** → **Run workflow** → **Run workflow**.
-2. Watch the jobs: **Apply database migrations**, then **Deploy API to Render** and **Deploy web to Cloudflare Workers**.
+1. Switch deployments on: GitHub → **Settings** → **Secrets and variables** → **Actions** → **Variables** tab → **New repository variable**. Name `DEPLOY_ENABLED`, value `true`.
+2. GitHub → **Actions** → **Deploy** → **Run workflow** → **Run workflow**.
+3. Watch the jobs: **Build the API image**, then **Apply database migrations**, then **Deploy API to Render** and **Deploy web to Cloudflare Workers**.
 
-From now on this runs by itself after every change that lands on `main` and passes CI. **Nobody is asked first:** it changes the production database, then deploys the API and the website. Your review before the merge is the approval. Undoing a merge does not undo its database change. To stop deploys for a while, see [Pausing deploys](#day-to-day).
+From now on this runs by itself after every change that lands on `main` and passes CI, while the switch is on. **Nobody is asked first:** it changes the production database, then deploys the API and the website. Your review before the merge is the approval. Undoing a merge does not undo its database change. To stop deploys for a while, see [Pausing deploys](#day-to-day).
 
 GitHub can ask a person to approve each deploy ("required reviewers"), but on the Free, Pro and Team plans only in public repositories ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)), and the template does not set it up.
 
 **Success:** all jobs green. `https://yourapp.com` shows the welcome page, and its **Check API health** button shows `"database":"up"`.
 
-**If this fails:** click the red job and read the last lines. If no job is red but the migrate and deploy jobs are grey (skipped), read the notice on the run's **Summary** page.
+**If this fails:** click the red job and read the last lines. If no job is red but the build, migrate and deploy jobs are grey (skipped), read the notice on the run's **Summary** page.
 
+- `Deploy skipped. Deployments are off. …`: set `DEPLOY_ENABLED` to exactly `true`, then run the workflow again.
 - `Deploy skipped. Not set yet: …` lists the secrets or variables still missing.
+- A red **Build the API image**: the API image does not build. The database and the live app were not changed.
 - A migrate error mentioning a password or SSL: re-copy the OWNER connection string into `DATABASE_URL_MIGRATIONS`.
 - A Cloudflare authentication error: re-create the API token (step 9).
 
@@ -259,7 +262,7 @@ Every `FAIL` line says what to fix. Engineers can run the same check locally wit
 
 - **The first visit after a quiet period is slow** (about a minute): Render's free plan sleeps after 15 idle minutes. This is expected.
 - **Changing the database layout:** edit `packages/db/src/schema.ts`, run `yarn db:generate`, commit the new file in `packages/db/migrations`. The deploy applies it.
-- **Pausing deploys:** GitHub → **Actions** → **Deploy** → **⋯** menu → **Disable workflow**. Merges to `main` then change nothing in production. To resume, click **Enable workflow**, then **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
+- **Pausing deploys:** change the repository variable `DEPLOY_ENABLED` to any value but `true`, such as `false`, or delete it. Merges to `main` and manual runs then change nothing in production; a deploy that is already running still finishes. To resume, set it to exactly `true`, then **Actions** → **Deploy** → **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
 - **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save; then update the value in the Cloudflare `Origin verify` rule. The API refuses traffic for the minute in between.
 - **Secrets live only** in Render's Environment page, GitHub's Actions secrets, and Neon. Never paste them into code, issues or chat.
 
@@ -269,6 +272,6 @@ Use this only if the Cloudflare website deploy (step 10) keeps failing. The webs
 
 1. Sign up at [vercel.com](https://vercel.com) with GitHub. **Add New** → **Project** → import the repo. **Root Directory**: `apps/web`. Add environment variable `NEXT_PUBLIC_API_URL` = `https://api.yourapp.com/api`. **Deploy**.
 2. Vercel project → **Settings** → **Domains** → add `yourapp.com` and follow its DNS instructions in Cloudflare (keep that record **DNS only**).
-3. GitHub → **Settings** → **Secrets and variables** → **Actions** → **Variables**: add `WEB_HOST` = `vercel`. The deploy workflow then skips the Cloudflare website job; Vercel deploys on each push by itself.
+3. GitHub → **Settings** → **Secrets and variables** → **Actions** → **Variables**: add `WEB_HOST` = `vercel`. The deploy workflow then skips the Cloudflare website job; Vercel deploys on each push by itself. It does not obey the deployment switch of step 10.
 
 Vercel's Hobby plan terms (including whether commercial use is allowed) are **unverified** here; read [vercel.com/pricing](https://vercel.com/pricing) before relying on it.
