@@ -25,6 +25,7 @@ Always use `yarn`, never npm or pnpm. Before a commit, `yarn lint`, `yarn type-c
 - Names: camelCase for variables and functions, PascalCase for classes, `Dto` suffix on DTOs, no `I` prefix on interfaces, UPPER_SNAKE_CASE for true constants, `is`/`has`/`should` for booleans.
 - TypeScript: explicit return types on exported functions; `unknown` instead of `any`.
 - Commits: conventional commits (`feat(api): …`, `fix(web): …`).
+- Tests: write the cheapest test that can prove a thing, and never repeat a check on a slower layer. Binding for plans, builds and reviews: [docs/test-pyramid.md](docs/test-pyramid.md).
 
 ## CI costs
 
