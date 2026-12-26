@@ -61,6 +61,8 @@ Free plans change often. If a number here disagrees with the provider's page, th
 2. **Render**: sign up at [render.com](https://render.com) with **Sign in with GitHub**.
 3. **Neon**: sign up at [neon.com](https://neon.com) with **Sign in with GitHub**.
 
+An account you already have works too, however you log in to it.
+
 **Success:** you can log in to all three.
 
 **If this fails:** use the same email everywhere and check your inbox for the confirmation emails.
@@ -79,6 +81,9 @@ Pick one:
 ## Step 3. Create the database on Neon (15 minutes)
 
 1. In Neon, click **New Project**. Name: your app. Postgres version: **17**. Region: **AWS Europe Central 1 (Frankfurt)** (it matches the Render region in step 5).
+
+   A new account can get a guided setup instead of this form, and that setup may pick the newest Postgres for you. Choose only Postgres there (no auth, storage, functions or AI gateway), and skip the prompt for an AI agent with **I'll connect it later**. Then check the version: open **SQL Editor** and run `SHOW server_version;`. If it does not start with 17, create a new project with version 17 and delete the first one. The template is tested on 17.
+
 2. Click **Connect**. Turn **Connection pooling off**. Copy the connection string. It starts with `postgresql://neondb_owner:`. Save it as **OWNER connection string**. This user can change the database layout, and only the deploy pipeline uses it.
 3. Create a second, weaker user for the running app. Open **SQL Editor**, paste this, and replace `CHOOSE_A_PASSWORD` with a long random password made of letters, numbers, `-` and `_` only (other symbols break the connection string):
 
@@ -100,7 +105,7 @@ Pick one:
 
 4. Click **Connect** again, choose role **app_user**, turn **Connection pooling on**, copy the string. If the password shows as `****`, paste your password in its place. Save it as **APP connection string**.
 
-**Success:** two connection strings saved; both end with `sslmode=require`.
+**Success:** two connection strings saved; both contain `sslmode=require`. They may end with `&channel_binding=require`, which is fine.
 
 **If this fails:** if the SQL says the database `neondb` does not exist, use the database name shown in the **Connect** dialog instead.
 
@@ -118,7 +123,7 @@ On the **Secrets** tab click **New repository secret**:
 
 ## Step 5. Start the API on Render (15 minutes)
 
-1. In Render, click **New** → **Blueprint**. Pick your repository. Render reads the `render.yaml` file in it and shows one service, `starter-api`, on the **Free** plan.
+1. In Render, click **New** → **Blueprint**. If your repository is not in the list, connect GitHub there and give Render access to this repository only. Pick your repository. Render reads the `render.yaml` file in it and shows one service, `starter-api`, on the **Free** plan.
 2. Render asks for three values:
 
    | Field          | Value                                                  |
@@ -130,7 +135,7 @@ On the **Secrets** tab click **New repository secret**:
    `ORIGIN_VERIFY_SECRET` is generated for you.
 
 3. Click **Apply** (or **Deploy Blueprint**). The first build takes 5 to 10 minutes.
-4. Open the service. Copy its address at the top, like `https://starter-api-abcd.onrender.com`. Save it as **Render URL**.
+4. Open the service: **Dashboard** → `starter-api`. (The Blueprint has a page of its own, without the settings below.) Copy its address at the top, like `https://starter-api-abcd.onrender.com`. Save it as **Render URL**.
 5. Open **Environment**, click the eye icon next to `ORIGIN_VERIFY_SECRET`, copy the value. Save it as **Origin secret**.
 6. Open **Settings** → **Deploy Hook**, copy the URL. Save it as **Deploy hook**. Treat it as a secret: anyone with it can redeploy your API.
 
@@ -151,7 +156,7 @@ If there is no **Deploy Hook** section on your plan, skip item 6 and instead set
 
 3. In Cloudflare, **SSL/TLS** → **Overview**: set the mode to **Full (strict)**.
 4. Back in Render, wait until the custom domain shows **Verified** and the certificate shows **Issued** (5 to 30 minutes; click **Verify** if needed).
-5. In Cloudflare, edit the `api` record and switch it to **Proxied** (orange).
+5. In Cloudflare, edit the `api` record and switch it to **Proxied** (orange). Until then Cloudflare warns that the record is not proxied; that is expected.
 
 **Success:** `https://api.yourapp.com/api/health/live` shows `{"status":"ok"}`.
 
@@ -175,8 +180,8 @@ Cloudflare will add a secret header to every request it forwards. The API refuse
 
 Menu names move around; search the dashboard for the bold names if you cannot find them.
 
-1. **Managed WAF rules:** **Security** → **WAF** → **Managed rules**. Make sure **Cloudflare Free Managed Ruleset** is enabled.
-2. **Rate limiting:** **Security** → **WAF** → **Rate limiting rules** → **Create rule**. Name `API burst`. When **Hostname equals** `api.yourapp.com`. Same IP over **10 seconds**, more than **50** requests → **Block** for **10 seconds**. Deploy.
+1. **Managed WAF rules:** **Security** → **Settings**, filter **Web application exploits** (older menu: **Security** → **WAF** → **Managed rules**). Make sure **Cloudflare managed ruleset** (or **Cloudflare Free Managed Ruleset**) is on.
+2. **Rate limiting:** **Security** → **Security rules** → **Create rule** → **Rate limiting rules** (older menu: **Security** → **WAF** → **Rate limiting rules**). Name `API burst`. When **URI Path** **starts with** `/api/`: the free plan does not offer the hostname here, and every address of the API starts with `/api/`. Under **When rate exceeds**: **50** requests, period **10 seconds**. Action **Block**, duration **10 seconds**. The free plan always counts per IP address, so there may be no field for it. Deploy.
 3. **Bot protection:** **Security** → **Settings**, filter **Bot traffic**, turn on **Bot fight mode**. Caveat: it can challenge scripts and mobile apps that call your API, and it cannot be skipped for single paths. If the deploy check (step 12) reports a bot challenge, turn it off again.
 4. **HTTPS everywhere:** **SSL/TLS** → **Edge Certificates**: turn on **Always Use HTTPS**, set **Minimum TLS Version** to **1.2**.
 
@@ -184,7 +189,7 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 
 ## Step 9. Connect GitHub to Cloudflare (10 minutes)
 
-1. Cloudflare → your profile icon → **My Profile** → **API Tokens** → **Create Token** → template **Edit Cloudflare Workers** → **Use template**. Under **Account Resources** pick your account; under **Zone Resources** pick your domain. **Continue to summary** → **Create Token**. Copy it (shown once).
+1. Cloudflare → your profile icon → **My Profile** → **API Tokens** → **Create Token** → template **Edit Cloudflare Workers** → **Use template**. Name it, for example `yourapp-deploy`. The form lists policies: click the pencil next to **Zone policy** and include only your domain, then the pencil next to **Account policy** and include only your account. Leave the rest. (An older form calls these **Zone Resources** and **Account Resources**.) **Continue to summary** → **Create Token**. Copy it (shown once).
 2. Copy your **Account ID**: Cloudflare home → **Workers & Pages**; it is in the right-hand column (or in the browser address bar after `dash.cloudflare.com/`).
 3. In GitHub (**Settings** → **Secrets and variables** → **Actions**), add:
 
@@ -226,6 +231,7 @@ GitHub can ask a person to approve each deploy ("required reviewers"), but on th
 - `Deploy skipped. Not set yet: …` lists the secrets or variables still missing.
 - A migrate error mentioning a password or SSL: re-copy the OWNER connection string into `DATABASE_URL_MIGRATIONS`.
 - A Cloudflare authentication error: re-create the API token (step 9).
+- All jobs are green, but your browser cannot find `yourapp.com`: your network may still remember that the name had no address before the deploy. Try a phone with Wi-Fi off. The old answer goes away by itself, usually within 30 minutes.
 
 ## Step 11. Protect the API docs and admin pages with Cloudflare Access (15 minutes)
 
