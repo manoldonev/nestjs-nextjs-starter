@@ -20,7 +20,8 @@ const PRODUCTION_ENV = {
 };
 
 // The whole app, started once for each environment: here only what exists when
-// the parts are in place together. Each part has a spec of its own.
+// the parts are in place together. The branches of the origin lock and the rules
+// of the env have specs of their own; the headers, CORS and the docs do not.
 describe('applyAppSecurity', () => {
   const originalEnv = process.env;
   const originalCwd = process.cwd();
@@ -133,6 +134,26 @@ describe('applyAppSecurity', () => {
       const response = await get('/api/docs', { 'x-origin-verify': SECRET });
 
       expect(response.status).toBe(404);
+    });
+  });
+
+  describe('in production with the docs enabled', () => {
+    beforeAll(
+      () => boot({ ...PRODUCTION_ENV, ENABLE_SWAGGER: 'true' }),
+      START_TIMEOUT_MS
+    );
+    afterAll(shutDown);
+
+    // Fails when the lock is registered after the docs: Swagger then answers
+    // first.
+    it('refuses the docs to a request that did not come through Cloudflare', async () => {
+      const direct = await get('/api/docs');
+      const throughCloudflare = await get('/api/docs', {
+        'x-origin-verify': SECRET,
+      });
+
+      expect(direct.status).toBe(403);
+      expect(throughCloudflare.status).toBe(200);
     });
   });
 });
