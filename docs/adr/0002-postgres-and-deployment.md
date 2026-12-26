@@ -15,7 +15,7 @@
 
 ### Data
 
-- **Postgres** from day one: Postgres 17 locally (docker-compose), Neon in production.
+- **Postgres** from day one: Postgres 18 locally (docker-compose), in CI and on Neon in production. It was 17 until 2026-12-26. 18 has a year of fixes behind it and is supported until November 2030; 19 came out only in November 2026.
 - **Drizzle ORM** in `packages/db`: schema, SQL migrations, typed client. Migrations run from the deploy pipeline with the owner role; the API connects as a least-privilege role.
 - Production connections require verified TLS (`buildPoolConfig` in `packages/db/src/client.ts`).
 - Redis stays optional (`yarn docker:up redis`); nothing uses it yet.

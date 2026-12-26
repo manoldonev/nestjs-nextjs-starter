@@ -80,9 +80,9 @@ Pick one:
 
 ## Step 3. Create the database on Neon (15 minutes)
 
-1. In Neon, click **New Project**. Name: your app. Postgres version: **17**. Region: **AWS Europe Central 1 (Frankfurt)** (it matches the Render region in step 5).
+1. In Neon, click **New Project**. Name: your app. Postgres version: **18**. Region: **AWS Europe Central 1 (Frankfurt)** (it matches the Render region in step 5).
 
-   A new account can get a guided setup instead of this form, and that setup may pick the newest Postgres for you. Choose only Postgres there (no auth, storage, functions or AI gateway), and skip the prompt for an AI agent with **I'll connect it later**. Then check the version: open **SQL Editor** and run `SHOW server_version;`. If it does not start with 17, create a new project with version 17 and delete the first one. The template is tested on 17.
+   A new account can get a guided setup instead of this form, and that setup may pick the Postgres version for you. Choose only Postgres there (no auth, storage, functions or AI gateway), and skip the prompt for an AI agent with **I'll connect it later**. Then check the version: open **SQL Editor** and run `SHOW server_version;`. If it does not start with 18, create a new project with version 18 and delete the first one. The template is tested on 18.
 
 2. Click **Connect**. Turn **Connection pooling off**. Copy the connection string. It starts with `postgresql://neondb_owner:`. Save it as **OWNER connection string**. This user can change the database layout, and only the deploy pipeline uses it.
 3. Create a second, weaker user for the running app. Open **SQL Editor**, paste this, and replace `CHOOSE_A_PASSWORD` with a long random password made of letters, numbers, `-` and `_` only (other symbols break the connection string):

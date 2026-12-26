@@ -108,7 +108,7 @@ jobs:
         run: |
           docker run -d --name postgres -p 5432:5432 \
             -e POSTGRES_USER=starter -e POSTGRES_PASSWORD=starter -e POSTGRES_DB=starter \
-            postgres:17-alpine > "$RUNNER_TEMP/postgres.log" 2>&1 &
+            postgres:18-alpine > "$RUNNER_TEMP/postgres.log" 2>&1 &
 
       - run: corepack enable
 

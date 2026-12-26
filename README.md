@@ -49,6 +49,8 @@ yarn dev
 
 Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http://localhost:3000/api/docs (API docs). To put it online, follow **[DEPLOY.md](./DEPLOY.md)**.
 
+Is your local database older than Postgres 18? Then `yarn docker:up` fails after you take over the new version: 18 does not open the data of an older one, and it leaves that data unchanged. If you do not need the data, run `yarn docker:clean`, which **deletes** it, then start, migrate and seed again. If you do need it, make a dump with the old version first.
+
 Is your copy private? [Set a budget for GitHub Actions](./docs/ci.md#set-a-budget) before the first pull request: the free minutes are limited there.
 
 Private or public: [turn on security updates](./docs/ci.md#turn-on-security-updates), so that Dependabot proposes a fix for a vulnerable npm package at once.
@@ -77,7 +79,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 
 - **NestJS 11** API: Swagger, validation, helmet, rate limiting, CORS from env, health checks, origin lock for Cloudflare
 - **Next.js 16 + React 19** web app with Tailwind CSS 4 and security headers; builds for Cloudflare Workers via [vinext](https://vinext.dev/)
-- **Postgres 17 + Drizzle ORM** in `packages/db`: schema, SQL migrations, seed, typed client
+- **Postgres 18 + Drizzle ORM** in `packages/db`: schema, SQL migrations, seed, typed client
 - **Yarn 4 workspaces**, TypeScript 5.9, ESLint 9, Prettier
 - **CI**: lint, type-check, test, build, migration check, Docker build, gitleaks, CodeQL (public repositories), Dependabot; built to [spend few Actions minutes](./docs/ci.md)
 - **Deploy**: Cloudflare (web and edge security), Render (API), Neon (database), GitHub Actions; only `main` deploys
