@@ -1,3 +1,4 @@
+import { inspect } from 'node:util';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { sql, type Database } from '@starter/db';
 import { DATABASE } from '../database/database.module';
@@ -38,7 +39,7 @@ export class HealthService {
     } catch (error) {
       this.logger.error(
         'Database ping failed',
-        error instanceof Error ? error.stack : String(error)
+        error instanceof Error ? error.stack : inspect(error)
       );
       return false;
     } finally {

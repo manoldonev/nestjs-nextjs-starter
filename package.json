@@ -29,7 +29,7 @@
     "dev:web": "yarn workspace @starter/web dev",
     "build": "yarn workspaces foreach -A -t run build",
     "test": "yarn packages:build && yarn workspaces foreach -A run test",
-    "lint": "yarn packages:build && yarn workspaces foreach -A run lint",
+    "lint": "yarn packages:build && oxlint",
     "type-check": "yarn packages:build && yarn workspaces foreach -A run type-check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -50,13 +50,11 @@
     "deploy:check": "./scripts/deploy-check.sh"
   },
   "devDependencies": {
-    "@eslint/js": "^9.39.5",
     "@types/node": "^24.19.5",
-    "eslint": "^9.39.5",
-    "eslint-config-prettier": "^10.2.0",
+    "oxlint": "^1.99.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
-    "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript": "~6.0.3"
   },
   "engines": {
     "node": ">=24 <25"

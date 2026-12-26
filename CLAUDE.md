@@ -6,7 +6,7 @@ A Yarn 4 monorepo: a NestJS 12 API (`apps/api`), a Next.js 16 web app (`apps/web
 
 ```bash
 yarn dev              # API on 3000, web on 3001
-yarn lint             # ESLint
+yarn lint             # Oxlint
 yarn type-check       # TypeScript
 yarn test             # unit tests, no database needed
 yarn build            # every workspace

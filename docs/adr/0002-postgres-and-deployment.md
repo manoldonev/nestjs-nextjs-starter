@@ -10,7 +10,8 @@
 
 ### Versions
 
-- Node.js 24 LTS, Yarn 4, TypeScript 6, ESLint 9 flat config
+- Node.js 24 LTS, Yarn 4, TypeScript 6
+- Linting: Oxlint with type-aware rules, one [config](../../.oxlintrc.json) for all workspaces, and Prettier for the format. It was ESLint 9 with the Airbnb rules until 2026-12-26. Oxlint also finds a promise that nobody awaits and an unsafe `any`, and it needs two packages.
 - NestJS 12, Next.js 16 + React 19, Tailwind CSS 4 (CSS-first `@theme`, no `tailwind.config`)
 
 ### Data

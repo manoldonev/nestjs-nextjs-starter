@@ -146,8 +146,7 @@ mkdir -p packages/core/src
   "types": "./src/index.ts",
   "scripts": {
     "build": "tsup src/index.ts --format cjs,esm --dts",
-    "type-check": "tsc --noEmit",
-    "lint": "eslint \"src/**/*.ts\" --fix"
+    "type-check": "tsc --noEmit"
   }
 }
 ```

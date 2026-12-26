@@ -80,7 +80,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 - **NestJS 12** API: Swagger, validation, helmet, rate limiting, CORS from env, health checks, origin lock for Cloudflare
 - **Next.js 16 + React 19** web app with Tailwind CSS 4 and security headers; builds for Cloudflare Workers via [vinext](https://vinext.dev/)
 - **Postgres 18 + Drizzle ORM** in `packages/db`: schema, SQL migrations, seed, typed client
-- **Yarn 4 workspaces**, TypeScript 6, ESLint 9, Prettier
+- **Yarn 4 workspaces**, TypeScript 6, Oxlint, Prettier
 - **CI**: lint, type-check, test, build, migration check, Docker build, gitleaks, CodeQL (public repositories), Dependabot; built to [spend few Actions minutes](./docs/ci.md)
 - **Deploy**: Cloudflare (web and edge security), Render (API), Neon (database), GitHub Actions; only `main` deploys
 
@@ -104,7 +104,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 | ------------------- | -------------------------------------------------- |
 | `yarn dev`          | Start API and web in development                   |
 | `yarn build`        | Build all workspaces                               |
-| `yarn lint`         | ESLint                                             |
+| `yarn lint`         | Oxlint                                             |
 | `yarn type-check`   | TypeScript                                         |
 | `yarn test`         | Unit tests (no database needed)                    |
 | `yarn format`       | Prettier                                           |
