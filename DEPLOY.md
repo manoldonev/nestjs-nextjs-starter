@@ -48,7 +48,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 | Cloudflare rate limiting       | 1 rule, counted per IP address over 10 seconds.                                                                                               | [Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/)                                                           |
 | Cloudflare Bot Fight Mode      | Free, whole-domain, cannot be switched off for single paths.                                                                                  | [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)                                                        |
 | Cloudflare Transform Rules     | Available on all plans. The number of rules on Free (10) is **unverified**.                                                                   | [Transform Rules](https://developers.cloudflare.com/rules/transform/)                                                                       |
-| Render deploy hooks            | A secret URL that starts a deploy. Whether the free plan includes them is **unverified**.                                                     | [Deploy hooks](https://render.com/docs/deploy-hooks)                                                                                        |
+| Render deploy hooks            | A secret URL that starts a deploy. The free plan had them on 2026-12-26.                                                                      | [Deploy hooks](https://render.com/docs/deploy-hooks)                                                                                        |
 | GitHub Actions                 | Free for public repositories. Private: $12 of usage a month, which is 2,000 minutes of the standard Linux runner.                             | [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)                                               |
 
 Free plans change often. If a number here disagrees with the provider's page, the provider is right.
@@ -182,10 +182,10 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 
 1. **Managed WAF rules:** **Security** → **Settings**, filter **Web application exploits** (older menu: **Security** → **WAF** → **Managed rules**). Make sure **Cloudflare managed ruleset** (or **Cloudflare Free Managed Ruleset**) is on.
 2. **Rate limiting:** **Security** → **Security rules** → **Create rule** → **Rate limiting rules** (older menu: **Security** → **WAF** → **Rate limiting rules**). Name `API burst`. When **URI Path** **starts with** `/api/`: the free plan does not offer the hostname here, and every address of the API starts with `/api/`. Under **When rate exceeds**: **50** requests, period **10 seconds**. Action **Block**, duration **10 seconds**. The free plan always counts per IP address, so there may be no field for it. Deploy.
-3. **Bot protection:** **Security** → **Settings**, filter **Bot traffic**, turn on **Bot fight mode**. Caveat: it can challenge scripts and mobile apps that call your API, and it cannot be skipped for single paths. If the deploy check (step 12) reports a bot challenge, turn it off again.
+3. **Bot protection:** **Security** → **Settings**, filter **Bot traffic**, leave **Bot fight mode** **off**. It challenges scripts, and the deploy check (step 12) is one: with it on, the check fails on a healthy site. It can also challenge mobile apps that call your API, and it cannot be skipped for single paths.
 4. **HTTPS everywhere:** **SSL/TLS** → **Edge Certificates**: turn on **Always Use HTTPS**, set **Minimum TLS Version** to **1.2**.
 
-**Success:** each setting shows as on/deployed.
+**Success:** Bot fight mode is off, and each other setting shows as on/deployed.
 
 ## Step 9. Connect GitHub to Cloudflare (10 minutes)
 
@@ -213,7 +213,7 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 
 **From this moment deploys are live:** the next change that lands on `main` and passes CI goes to production, even before you do step 10.
 
-**If this fails:** if a later deploy says the token lacks permission to add the domain, edit the token and add **Zone** → **DNS** → **Edit** for your domain (whether the template already covers it is **unverified**).
+**If this fails:** if a later deploy says the token lacks permission to add the domain, edit the token and add **Zone** → **DNS** → **Edit** for your domain (on 2026-12-26 the template was enough without it).
 
 ## Step 10. First deploy (10 minutes)
 
