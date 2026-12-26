@@ -67,7 +67,7 @@ async getUser(@Param('id') id: string) {
 
 ### Global ValidationPipe Configuration
 
-**Already configured in main.ts:**
+**Already configured in `apps/api/src/security/app-security.ts`:**
 
 ```typescript
 app.useGlobalPipes(
@@ -136,7 +136,7 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 | Origin lock   | `apps/api/src/security/origin-lock.middleware.ts` | In production, refuses requests without `X-Origin-Verify` = `ORIGIN_VERIFY_SECRET` (added by a Cloudflare Transform Rule). Only `/api/health/live` is exempt. |
 | Rate limiting | `@nestjs/throttler` + `CloudflareThrottlerGuard`  | Per client IP (`CF-Connecting-IP` in production), `THROTTLE_LIMIT` per `THROTTLE_TTL_MS`. Cloudflare's rate limiting rule sits in front.                      |
 | HTTP headers  | `helmet` (API), `next.config.ts` (web)            | HSTS, nosniff, frame denial, CSP.                                                                                                                             |
-| Swagger       | `main.ts`                                         | Off in production unless `ENABLE_SWAGGER=true`, set only behind Cloudflare Access.                                                                            |
+| Swagger       | `apps/api/src/security/app-security.ts`           | Off in production unless `ENABLE_SWAGGER=true`, set only behind Cloudflare Access.                                                                            |
 | Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [DEPLOY.md](../DEPLOY.md) step 3).                                                      |
 | CI            | `.github/workflows/`                              | Actions pinned by commit SHA, gitleaks, CodeQL (public repositories), Dependabot.                                                                             |
 
