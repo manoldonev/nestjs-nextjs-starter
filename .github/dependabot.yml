@@ -2,6 +2,8 @@ version: 2
 updates:
   # At most two npm PRs a month: one for minor + patch bumps, one for every
   # major bump. NestJS majors move together, so they land in the same PR.
+  # Security fixes come at once, all in one PR. A group without `applies-to`
+  # covers only the monthly updates.
   - package-ecosystem: npm
     directory: /
     schedule:
@@ -12,6 +14,9 @@ updates:
         update-types: [minor, patch]
       major:
         update-types: [major]
+      security:
+        applies-to: security-updates
+        patterns: ['*']
     ignore:
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']

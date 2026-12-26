@@ -33,6 +33,8 @@ For every repository, private or public. It takes 1 minute. The template asks De
 
 **Success:** both show **Disable** instead of **Enable**.
 
+The fixes come together in one pull request, because `.github/dependabot.yml` groups them.
+
 This does not cover the GitHub Actions, which are pinned by commit SHA, or the Docker base image. GitHub sends no security updates for them, so they move only with the monthly update. If you hear of a problem in one of them, update it yourself.
 
 Sources: [Configuring Dependabot security updates](https://docs.github.com/en/code-security/dependabot/dependabot-security-updates/configuring-dependabot-security-updates), [Dependabot alerts](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts), [supported ecosystems](https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories).
