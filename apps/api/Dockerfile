@@ -1,9 +1,10 @@
 # syntax=docker/dockerfile:1
 # Build context is the repository root: docker build -f apps/api/Dockerfile .
 
-FROM node:24-bookworm-slim AS build
+FROM node:26-bookworm-slim AS build
 WORKDIR /app
-RUN corepack enable
+# Node 26 no longer includes corepack.
+RUN npm install --global corepack@0.37.0 && corepack enable
 
 COPY package.json yarn.lock .yarnrc.yml ./
 COPY apps/api/package.json apps/api/
@@ -21,7 +22,7 @@ RUN yarn workspace @starter/db build && yarn workspace @starter/api build
 RUN YARN_ENABLE_SCRIPTS=false yarn workspaces focus @starter/api --production \
   && mkdir -p apps/api/node_modules packages/db/node_modules
 
-FROM gcr.io/distroless/nodejs24-debian13:nonroot AS runtime
+FROM gcr.io/distroless/nodejs26-debian13:nonroot AS runtime
 WORKDIR /app
 ENV NODE_ENV=production \
     PORT=3000
