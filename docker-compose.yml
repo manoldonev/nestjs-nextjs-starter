@@ -1,7 +1,6 @@
 services:
   postgres:
     image: postgres:18-alpine
-    container_name: starter-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: starter
@@ -20,7 +19,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: starter-redis
     restart: unless-stopped
     profiles: ['redis']
     ports:
@@ -34,8 +32,8 @@ services:
       timeout: 5s
       retries: 5
 
+# No fixed names: Docker puts the folder of the app in front, so two apps made from
+# this template never share a database.
 volumes:
   postgres-data:
-    name: starter-postgres-data
   redis-data:
-    name: starter-redis-data

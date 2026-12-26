@@ -49,7 +49,7 @@ yarn dev
 
 Open http://localhost:3001 (web), http://localhost:3000/api/health (API), http://localhost:3000/api/docs (API docs). To put it online, follow **[DEPLOY.md](./DEPLOY.md)**.
 
-Is your local database older than Postgres 18? Then `yarn docker:up` fails after you take over the new version: 18 does not open the data of an older one, and it leaves that data unchanged. If you do not need the data, run `yarn docker:clean`, which **deletes** it, then start, migrate and seed again. If you do need it, make a dump with the old version first.
+Did you use this template before it moved to Postgres 18? Then your local database starts empty after you take over the change: migrate and seed it again. The old data is not deleted. It stays in the Docker volume `starter-postgres-data`, which other apps made from the older template may still use, so check that before you remove it.
 
 Is your copy private? [Set a budget for GitHub Actions](./docs/ci.md#set-a-budget) before the first pull request: the free minutes are limited there.
 
