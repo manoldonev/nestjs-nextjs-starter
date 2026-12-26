@@ -11,7 +11,13 @@ import { validationSchema } from './envValidation';
       expandVariables: true,
       cache: true,
       envFilePath: ['.env.local', '.env', '../../.env.local', '../../.env'],
-      validationSchema,
+      // ConfigModule writes what this returns to process.env, where the config
+      // getters read it; a variable that is already set there wins. Return the
+      // input, not the parsed data, so no default or converted value is written.
+      validate: (env) => {
+        validationSchema.validate(env);
+        return env;
+      },
     }),
   ],
   providers: [],

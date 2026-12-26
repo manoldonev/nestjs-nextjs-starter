@@ -71,7 +71,7 @@ export function parseOrigins(value: string | undefined): string[] {
     .filter((origin) => origin.length > 0);
 }
 
-// Adapter for NestJS ConfigModule, which expects an object with validate().
+// AppConfigModule runs validate() at boot; a bad env throws and stops the boot.
 export const validationSchema = {
   validate: (config: Record<string, unknown>) => {
     const result = envSchema.safeParse(config);
