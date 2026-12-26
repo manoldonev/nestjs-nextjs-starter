@@ -57,7 +57,10 @@
     "typescript": "~6.0.3"
   },
   "resolutions": {
-    "satori/fflate": "0.7.5"
+    "@esbuild-kit/core-utils/esbuild": "^0.25.4",
+    "glob": "^14.0.6",
+    "satori/fflate": "0.7.5",
+    "test-exclude/minimatch": "^11.0.8"
   },
   "engines": {
     "node": ">=26 <27"
