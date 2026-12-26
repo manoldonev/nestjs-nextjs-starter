@@ -24,7 +24,7 @@ updates:
       actions:
         patterns: ['*']
 
-  # The image tracks the Node LTS line in package.json engines (>=24 <25);
+  # The image tracks the Node LTS line in package.json engines (>=26 <27);
   # move to the next LTS by hand.
   - package-ecosystem: docker
     directory: /apps/api

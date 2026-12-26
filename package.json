@@ -50,13 +50,13 @@
     "deploy:check": "./scripts/deploy-check.sh"
   },
   "devDependencies": {
-    "@types/node": "^24.19.5",
+    "@types/node": "^26.6.12",
     "oxlint": "^1.99.0",
     "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
     "typescript": "~6.0.3"
   },
   "engines": {
-    "node": ">=24 <25"
+    "node": ">=26 <27"
   }
 }

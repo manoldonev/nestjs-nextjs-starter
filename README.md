@@ -12,9 +12,9 @@ Set me up with a new app from the template manoldonev/nestjs-nextjs-starter.
 Done means:
 - The app is my own GitHub repository created from the template (ask me its name and
   whether it is private or public).
-- Everything it needs is installed: Git, the GitHub CLI signed in, Node 24 via fnm,
-  Yarn via corepack, Docker Desktop, all dependencies, and the local Postgres running,
-  migrated and seeded.
+- Everything it needs is installed: Git, the GitHub CLI signed in, Node 26 via fnm,
+  Yarn via corepack (Node 26 no longer includes it), Docker Desktop, all dependencies,
+  and the local Postgres running, migrated and seeded.
 - If it is private: I have set a budget for GitHub Actions with a hard stop. Take me
   through "Set a budget" in docs/ci.md and wait until I say it is saved.
 - Dependabot alerts and security updates are on: take me through "Turn on security
@@ -34,12 +34,13 @@ here, and tell me exactly where each one goes.
 
 ## Start manually (developers)
 
-You need Git, Node.js 24, Yarn 4 and Docker Desktop.
+You need Git, Node.js 26, Yarn 4 and Docker Desktop.
 
 ```bash
-# Node 24 with fnm (reads .nvmrc): https://github.com/Schniz/fnm
+# Node 26 with fnm (reads .nvmrc): https://github.com/Schniz/fnm
 fnm install && fnm use
-corepack enable                  # turns on the Yarn version this repo pins
+npm install --global corepack@0.37.0   # Node 26 no longer includes it
+corepack enable                        # turns on the Yarn version this repo pins
 
 yarn install
 cp .env.template .env
