@@ -85,18 +85,18 @@ No realistic change of the shipped code makes these fail, or another test fails 
 
 - **Inventories of what is there.** A list of fields, tabs or columns that must be visible. A field with logic is proved by the case that drives the logic. A field without logic is not worth a test.
 - **Inventories of what is not there.** A test that a removed route, table or button is absent guards against a future addition. That is the job of review. A refusal that the code makes, such as a 404 for an unknown id, is not such an inventory.
-- **Copy without logic.** A fixed heading is not a behaviour. Assert only copy that a branch chooses, such as the text of an empty list.
-- **The behaviour of a library.** Next.js, React, Nest, class-validator, zod and Drizzle have tests of their own. Assert what our code hands them, not what they do with it. A pass-through without logic gets no test either.
+- **Copy without logic.** A fixed heading is not a behavior. Assert only copy that a branch chooses, such as the text of an empty list.
+- **The behavior of a library.** Next.js, React, Nest, class-validator, zod and Drizzle have tests of their own. Assert what our code hands them, not what they do with it. A pass-through without logic gets no test either.
 - **A pure function proved again through a page, a route or a run.** `origin-lock.middleware.spec.ts` proves which requests the lock refuses. A spec of the whole app proves only that the lock is in place: one case, not one for each branch.
 - **One row for each caller of one shared code path.** One failure view on ten pages is one view. One row, or none when another case already reaches it.
-- **A smoke assertion before a real one.** `not.toThrow()` in front of assertions on the same result proves nothing that they do not. This is no licence to delete every such check: where the crash is the symptom of the mutant, it is the behaviour under test. Look which kind you have before you cut.
+- **A smoke assertion before a real one.** `not.toThrow()` in front of assertions on the same result proves nothing that they do not. This is no license to delete every such check: where the crash is the symptom of the mutant, it is the behavior under test. Look which kind you have before you cut.
 - **A case that proves only that a query found something.** When every other case of a file finds an element by the same role and name, a case for the role and the name is dead weight.
 - **A guard with one more argument than the code reads.** A disabled origin lock returns before it reads the header, so a second case with a wrong header is the first one again. Look at the code first. Where somebody could reorder it, the case is real, and a comment says so.
 
 Two more are about volume, and they cost the most as a project grows:
 
 - **Several cases that open the same page, boot the same app or run the same flow to read different parts of it.** The start is the cost, not the assertions. When two cases share the start and the steps, they are one case.
-- **Rows of a table as tests of their own.** A case that differs from its neighbour only in an input and an output belongs in the `it.each` or the loop beside it.
+- **Rows of a table as tests of their own.** A case that differs from its neighbor only in an input and an output belongs in the `it.each` or the loop beside it.
 
 ### One representative for each rule
 
