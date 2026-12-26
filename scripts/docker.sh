@@ -55,7 +55,7 @@ case "$1" in
       docker compose --profile redis down -v
       echo "All data cleaned!"
     else
-      echo "Cancelled"
+      echo "Canceled"
     fi
     ;;
 
