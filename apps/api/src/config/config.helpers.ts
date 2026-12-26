@@ -40,7 +40,8 @@ export function getEnvVar(
     }
     case 'object':
       try {
-        return JSON.parse(value);
+        const parsedValue: unknown = JSON.parse(value);
+        return Array.isArray(parsedValue) ? parsedValue : defaults;
       } catch {
         return defaults;
       }
