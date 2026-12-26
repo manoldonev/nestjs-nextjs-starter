@@ -23,7 +23,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 | Secret                 | A password-like value. It goes only into a provider's secret box, never into code or chat.   |
 | Variable               | A setting that is not secret, such as your domain name.                                      |
 | DNS record             | A line in your domain's address book that says where a name like `api.yourapp.com` points.   |
-| Proxied (orange cloud) | Cloudflare sits in the middle of that DNS record. "DNS only" (grey cloud) means it does not. |
+| Proxied (orange cloud) | Cloudflare sits in the middle of that DNS record. "DNS only" (gray cloud) means it does not. |
 | Origin                 | The real API server on Render, behind Cloudflare.                                            |
 | Connection string      | One line that holds the database address, user and password. Treat it as a secret.           |
 
@@ -152,7 +152,7 @@ If there is no **Deploy Hook** section on your plan, skip item 6 and instead set
 
    | Type  | Name  | Target                             | Proxy status                |
    | ----- | ----- | ---------------------------------- | --------------------------- |
-   | CNAME | `api` | your Render URL without `https://` | **DNS only** (grey) for now |
+   | CNAME | `api` | your Render URL without `https://` | **DNS only** (gray) for now |
 
 3. In Cloudflare, **SSL/TLS** → **Overview**: set the mode to **Full (strict)**.
 4. Back in Render, wait until the custom domain shows **Verified** and the certificate shows **Issued** (5 to 30 minutes; click **Verify** if needed).
@@ -160,7 +160,7 @@ If there is no **Deploy Hook** section on your plan, skip item 6 and instead set
 
 **Success:** `https://api.yourapp.com/api/health/live` shows `{"status":"ok"}`.
 
-**If this fails:** Render must see the domain directly to issue its certificate, which is why the record starts grey ([Render + Cloudflare guide](https://render.com/docs/configure-cloudflare-dns)). If the browser shows error 525 or 526, wait for the certificate, or set the SSL mode to **Full** instead of Full (strict).
+**If this fails:** Render must see the domain directly to issue its certificate, which is why the record starts gray ([Render + Cloudflare guide](https://render.com/docs/configure-cloudflare-dns)). If the browser shows error 525 or 526, wait for the certificate, or set the SSL mode to **Full** instead of Full (strict).
 
 ## Step 7. Lock the API so only Cloudflare can reach it (5 minutes)
 
@@ -227,7 +227,7 @@ GitHub can ask a person to approve each deploy ("required reviewers"), but on th
 
 **Success:** all jobs green. `https://yourapp.com` shows the welcome page, and its **Check API health** button shows `"database":"up"`.
 
-**If this fails:** click the red job and read the last lines. If no job is red but the build, migrate and deploy jobs are grey (skipped), read the notice on the run's **Summary** page.
+**If this fails:** click the red job and read the last lines. If no job is red but the build, migrate and deploy jobs are gray (skipped), read the notice on the run's **Summary** page.
 
 - `Deploy skipped. Deployments are off. …`: set `DEPLOY_ENABLED` to exactly `true`, then run the workflow again.
 - `Deploy skipped. Not set yet: …` lists the secrets or variables still missing.
