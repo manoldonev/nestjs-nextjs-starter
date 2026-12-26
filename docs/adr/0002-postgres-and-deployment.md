@@ -10,7 +10,7 @@
 
 ### Versions
 
-- Node.js 24 LTS, Yarn 4, TypeScript 5.9, ESLint 9 flat config
+- Node.js 24 LTS, Yarn 4, TypeScript 6, ESLint 9 flat config
 - NestJS 12, Next.js 16 + React 19, Tailwind CSS 4 (CSS-first `@theme`, no `tailwind.config`)
 
 ### Data
