@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-A Yarn 4 monorepo: a NestJS 11 API (`apps/api`), a Next.js 16 web app (`apps/web`) and a Drizzle + Postgres package (`packages/db`), on Node 24. Path-scoped rules for each part live in `.claude/rules/` and load when you work there.
+A Yarn 4 monorepo: a NestJS 12 API (`apps/api`), a Next.js 16 web app (`apps/web`) and a Drizzle + Postgres package (`packages/db`), on Node 24. Path-scoped rules for each part live in `.claude/rules/` and load when you work there.
 
 ## Commands
 

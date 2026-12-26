@@ -77,7 +77,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 
 ## What's inside
 
-- **NestJS 11** API: Swagger, validation, helmet, rate limiting, CORS from env, health checks, origin lock for Cloudflare
+- **NestJS 12** API: Swagger, validation, helmet, rate limiting, CORS from env, health checks, origin lock for Cloudflare
 - **Next.js 16 + React 19** web app with Tailwind CSS 4 and security headers; builds for Cloudflare Workers via [vinext](https://vinext.dev/)
 - **Postgres 18 + Drizzle ORM** in `packages/db`: schema, SQL migrations, seed, typed client
 - **Yarn 4 workspaces**, TypeScript 5.9, ESLint 9, Prettier

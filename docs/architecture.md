@@ -59,8 +59,8 @@ nestjs-nextjs-starter/
 │   │       ├── database/    # Global Drizzle provider
 │   │       ├── health/      # /api/health, /api/health/live
 │   │       ├── notes/       # Example CRUD module
-│   │       ├── security/    # Origin lock, Cloudflare-aware throttling
-│   │       ├── main.ts      # Bootstrap (helmet, CORS, validation, Swagger)
+│   │       ├── security/    # app-security.ts (origin lock, helmet, CORS, validation, Swagger), throttling
+│   │       ├── main.ts      # Bootstrap
 │   │       ├── app.module.ts
 │   │       ├── app.controller.ts
 │   │       └── app.service.ts
