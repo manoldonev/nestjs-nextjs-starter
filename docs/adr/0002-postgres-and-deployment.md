@@ -28,7 +28,7 @@
 | Web      | Cloudflare Workers via vinext         | Cloudflare's recommended Next.js adapter; Vercel Hobby fallback |
 | API      | Render free web service (Docker)      | NestJS is a long-lived Node server; Workers cannot host it      |
 | Database | Neon free                             | Serverless Postgres, scale to zero, no card                     |
-| Deploys  | GitHub Actions on `main` after CI     | Migrations run before the API redeploys                         |
+| Deploys  | GitHub Actions on `main` after CI     | The API image builds, migrations run, then the API redeploys    |
 
 - The API is **origin-locked**: in production it refuses requests without `X-Origin-Verify`, which a Cloudflare Transform Rule adds. Only `/api/health/live` is exempt, because Render's health checker calls the origin directly.
 - Swagger is off in production unless `ENABLE_SWAGGER=true`, which is only set behind Cloudflare Access.
