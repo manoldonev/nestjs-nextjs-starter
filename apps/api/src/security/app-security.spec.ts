@@ -40,9 +40,13 @@ describe('applyAppSecurity', () => {
     process.chdir(workDir);
     process.env = { ...env };
     jest.resetModules();
-    const { Test } = await import('@nestjs/testing');
-    const { AppModule } = await import('../app.module');
-    const { applyAppSecurity } = await import('./app-security');
+    // Not import(): it stays a real ES import, which has a module cache of its own.
+    const { Test } =
+      jest.requireActual<typeof import('@nestjs/testing')>('@nestjs/testing');
+    const { AppModule } =
+      jest.requireActual<typeof import('../app.module')>('../app.module');
+    const { applyAppSecurity } =
+      jest.requireActual<typeof import('./app-security')>('./app-security');
 
     const moduleRef = await Test.createTestingModule({
       imports: [AppModule],

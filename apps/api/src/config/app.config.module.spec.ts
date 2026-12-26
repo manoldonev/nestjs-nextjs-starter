@@ -35,9 +35,15 @@ describe('AppConfigModule', () => {
   async function load(env: Record<string, string>): Promise<AppConfigService> {
     process.env = { ...env };
     jest.resetModules();
-    const { Test } = await import('@nestjs/testing');
-    const { AppConfigModule } = await import('./app.config.module');
-    const { AppConfigServiceKey } = await import('./app.config.service');
+    // Not import(): it stays a real ES import, which has a module cache of its own.
+    const { Test } =
+      jest.requireActual<typeof import('@nestjs/testing')>('@nestjs/testing');
+    const { AppConfigModule } = jest.requireActual<
+      typeof import('./app.config.module')
+    >('./app.config.module');
+    const { AppConfigServiceKey } = jest.requireActual<
+      typeof import('./app.config.service')
+    >('./app.config.service');
     const moduleRef = await Test.createTestingModule({
       imports: [AppConfigModule],
     }).compile();
