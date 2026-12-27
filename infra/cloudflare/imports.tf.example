@@ -1,0 +1,38 @@
+# Copy to imports.tf, put in the ids, and delete imports.tf after the import
+# (DEPLOY.md step 13, item 11). Each block ties a setting that exists in
+# Cloudflare to its resource in the files, so Terraform does not make it again.
+#
+# Leave out the DNS record of the website: the Worker's custom domain makes it
+# (apps/web/cloudflare.config.ts).
+
+import {
+  to = cloudflare_dns_record.api
+  id = "<zone id>/<record id>"
+}
+
+# The header rule, phase http_request_late_transform.
+import {
+  to = cloudflare_ruleset.origin_verify
+  id = "zones/<zone id>/<ruleset id>"
+}
+
+# The rate limit, phase http_ratelimit.
+import {
+  to = cloudflare_ruleset.rate_limit
+  id = "zones/<zone id>/<ruleset id>"
+}
+
+import {
+  to = cloudflare_zone_setting.ssl
+  id = "<zone id>/ssl"
+}
+
+import {
+  to = cloudflare_zone_setting.always_use_https
+  id = "<zone id>/always_use_https"
+}
+
+import {
+  to = cloudflare_zone_setting.min_tls_version
+  id = "<zone id>/min_tls_version"
+}

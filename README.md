@@ -94,6 +94,7 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 │   └── db/           # Drizzle schema, migrations, client
 ├── .claude/          # Claude Code settings, rules, second-shift config
 ├── docs/             # Architecture, security, decisions
+├── infra/            # Terraform files for the Cloudflare settings (optional)
 ├── scripts/          # docker.sh, deploy-check.sh
 ├── render.yaml       # Render blueprint for the API
 └── DEPLOY.md         # Production setup
