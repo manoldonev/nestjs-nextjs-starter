@@ -3,6 +3,7 @@ import type { NextConfig } from 'next';
 const isDev = process.env.NODE_ENV !== 'production';
 const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000/api';
 const apiOrigin = new URL(apiUrl).origin;
+const webDomain = process.env.WEB_DOMAIN;
 
 // Next.js hydration emits inline scripts; a nonce-based policy would force
 // every page to render dynamically, so 'unsafe-inline' is the static trade-off.
@@ -38,6 +39,9 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  // The build writes the domain into the code, because a Worker does not see
+  // the variables of the build. The root layout needs it for canonical links.
+  ...(webDomain ? { env: { WEB_DOMAIN: webDomain } } : {}),
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];
   },

@@ -262,6 +262,61 @@ RESULT: PASS. Everything is deployed and locked down.
 
 Every `FAIL` line says what to fix. Engineers can run the same check locally with `yarn deploy:check` (it reads the variables through the GitHub CLI).
 
+## Before you tell anyone the address (20 minutes)
+
+Do this as part of the deploy, not later. A **crawler** (or bot) is a program that opens page after page, for a search engine or an AI company. Crawlers arrive on day one, without an invitation: they can find a new site within hours. When a page reads from the API, each page a crawler opens can cost a Worker request, an API answer and a database query. So a site with almost no human visitors can still use up a free plan.
+
+### 1. Know the limits that can take the site down
+
+Checked 2026-12-28. If a number here disagrees with the provider's page, the provider is right.
+
+| Limit on the free plan                                                                                                                                                                                     | What happens at the limit                                                                                  | Where to see your number                                                                                                                                                                                                     |
+| ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Neon, network transfer** (data the database sends out): 5 GB a month per project ([source](https://neon.com/docs/introduction/plans#public-network-transfer))                                            | The database is suspended until the next billing period, or until you upgrade.                             | Neon → your project → **Overview** → **Usage** → **Network transfer** ([docs](https://neon.com/docs/introduction/monitor-usage)). It can be an hour late.                                                                    |
+| **Neon, compute hours**: 100 CU-hours a month per project ([source](https://neon.com/docs/introduction/plans#compute)). A CU is a unit of database size; at the smallest size, 0.25 CU, this is 400 hours. | The database is suspended until the next billing period, or until you upgrade.                             | The same **Usage** panel → **Compute**                                                                                                                                                                                       |
+| **Cloudflare, Worker requests**: 100,000 a day per account ([source](https://developers.cloudflare.com/workers/platform/limits/#daily-requests))                                                           | Visitors see **Error 1027** until midnight UTC.                                                            | Cloudflare → **Workers & Pages** → your Worker → **Metrics** → **Invocations** ([docs](https://developers.cloudflare.com/workers/observability/metrics-and-analytics/)). It counts one Worker; add them up if you have more. |
+| **Cloudflare, Worker CPU time** (time spent computing, not waiting): 10 ms per request ([source](https://developers.cloudflare.com/workers/platform/limits/#cpu-time))                                     | That one request can fail with **Error 1102**.                                                             | The same **Metrics** tab → **CPU time**                                                                                                                                                                                      |
+| **Render, instance hours** (hours a free service is awake): 750 a month for all free services together ([source](https://render.com/docs/free))                                                            | All your free web services are suspended until the next month.                                             | Render → **Billing** → [**Monthly Included Usage**](https://dashboard.render.com/billing#included-usage)                                                                                                                     |
+| **Render, outbound bandwidth** (data the API sends out): 5 GB a month on the Hobby plan ([source](https://render.com/docs/outbound-bandwidth))                                                             | Without a payment card, your free services stop until the next month. With a card, Render bills the extra. | The same page                                                                                                                                                                                                                |
+
+Two of these depend on sleep. The database sleeps after 5 idle minutes and the API after 15, and a sleeping one uses no hours. Crawlers that come all day keep both awake. One API that never sleeps still fits into 750 hours, because a month has at most 744; two do not. A database that never sleeps uses up its 400 hours in about 17 days.
+
+### 2. Turn on the usage emails
+
+| Provider   | Email on the free plan                                                                                                                                                                                                                                                                                                                                                                                    | What to do                                                                                                                    |
+| ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| Render     | **Yes**, when you come close to a limit and again when you pass it ([docs](https://render.com/docs/free)).                                                                                                                                                                                                                                                                                                | Nothing to switch on. Check that the email of your Render account is one you read.                                            |
+| Neon       | **Partly documented.** Neon sends usage alerts on the free plan at 80% and 100% of storage, data transfer and compute ([changelog](https://neon.com/docs/changelog/2025-09-26)). It does not say there that they come by email. The spending notifications you can set up yourself are for paid plans only ([docs](https://neon.com/docs/introduction/plans#spending-notifications)).                     | There is no documented switch. Check that the email of your Neon account is one you read, and do not rely on the alert alone. |
+| Cloudflare | **No** documented email for the daily Worker requests on the free plan. The usage notifications need a Professional plan or higher ([docs](https://developers.cloudflare.com/billing/understand/usage-based-billing/#usage-based-billing-notifications)), and the Workers email alerts watch money spent, not free requests ([docs](https://developers.cloudflare.com/billing/manage/spend-management/)). | Look at the number yourself.                                                                                                  |
+
+Because of the gaps, put two reminders in your calendar: look at the numbers of part 1 **every day in the first week**, then **once a week**. Two days of use tell you enough: if 5 GB must last 30 days, more than about 0.17 GB a day is too much.
+
+### 3. Decide about heavy crawlers
+
+The website has a `robots.txt` (`apps/web/src/app/robots.ts`), a public file that tells crawlers which pages to leave out. It is a request, and a crawler can ignore it. A **custom rule** in Cloudflare is a lock: Cloudflare refuses the request before it reaches your Worker, API or database.
+
+**What blocking costs you.** An AI assistant whose crawlers you block cannot read your site. It then does not know your site, or knows only what others wrote about it, and it does not send you visitors. If you want to be found through AI assistants, do not block their crawlers, or block only the ones that collect training data. Do not block search engines such as `Googlebot` or `bingbot`, or you disappear from the search results. This is your decision: the template sets no rule.
+
+1. **See who visits.** The **user agent** is the name a program gives itself with each request. Wait until the site has been up for a day, then open your domain in Cloudflare:
+   - **AI Crawl Control** → **Crawlers** lists each AI crawler with its requests and its data transfer. It is on all plans ([docs](https://developers.cloudflare.com/ai-crawl-control/features/analyze-ai-traffic/)).
+   - **Security** → **Analytics** shows all traffic. Look for the user agents under **Top statistics** → **More top statistics** ([docs](https://developers.cloudflare.com/waf/analytics/security-analytics/)). What this list shows depends on the plan; whether the free plan shows user agents is **unverified**. The **Events** tab on the same page shows only requests that Cloudflare already blocked or challenged.
+2. **Choose.** Note the names that make many requests and bring you nothing. Cloudflare has a [list of AI crawlers](https://developers.cloudflare.com/ai-crawl-control/reference/bots/) that says what each one is for: an "AI Crawler" collects content, "AI Search" builds a search index, and an "AI Assistant" opens a page because a person asked.
+3. **Make the rule.** **Security** → **Security rules** → **Create rule** → **Custom rules** ([docs](https://developers.cloudflare.com/waf/custom-rules/create-dashboard/)). Name `Heavy crawlers`. Switch from the drop-down lists to the **Expression Editor**, a text box (the link may say **Edit expression**), and paste this, with your names in place of the examples:
+
+   ```
+   (http.user_agent contains "Bytespider") or (http.user_agent contains "meta-externalagent")
+   ```
+
+   Upper and lower case count. Action **Block**. **Deploy**. The free plan has 5 custom rules ([source](https://developers.cloudflare.com/waf/custom-rules/#availability)), so put all names into one.
+
+4. **Look again after a day.** The blocked requests are in **Security** → **Analytics** → **Events**, and the numbers of part 1 grow more slowly.
+
+A crawler can lie about its name, and then this rule does not see it. The rate limit and **Bot fight mode** of step 8 are there for those.
+
+To allow or block AI crawlers by purpose instead of by name, use **Security** → **Settings** → filter **Bot traffic** → **AI Crawler and Agent access policies** ([docs](https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/)). It has one choice each for search, agents and training.
+
+**Success:** you know where each number is, the reminders are in your calendar, and you made the rule or wrote down why you do not want one.
+
 ---
 
 ## Day-to-day
@@ -276,7 +331,7 @@ Every `FAIL` line says what to fix. Engineers can run the same check locally wit
 
 Use this only if the Cloudflare website deploy (step 10) keeps failing. The website runs on Cloudflare Workers through [vinext](https://vinext.dev/), Cloudflare's recommended Next.js adapter, which is still in beta ([Cloudflare's Next.js guide](https://developers.cloudflare.com/workers/framework-guides/web-apps/nextjs/)).
 
-1. Sign up at [vercel.com](https://vercel.com) with GitHub. **Add New** → **Project** → import the repo. **Root Directory**: `apps/web`. Add environment variable `NEXT_PUBLIC_API_URL` = `https://api.yourapp.com/api`. **Deploy**.
+1. Sign up at [vercel.com](https://vercel.com) with GitHub. **Add New** → **Project** → import the repo. **Root Directory**: `apps/web`. Add two environment variables: `NEXT_PUBLIC_API_URL` = `https://api.yourapp.com/api` and `WEB_DOMAIN` = `yourapp.com`. **Deploy**.
 2. Vercel project → **Settings** → **Domains** → add `yourapp.com` and follow its DNS instructions in Cloudflare (keep that record **DNS only**).
 3. GitHub → **Settings** → **Secrets and variables** → **Actions** → **Variables**: add `WEB_HOST` = `vercel`. The deploy workflow then skips the Cloudflare website job; Vercel deploys on each push by itself. It does not obey the deployment switch of step 10.
 
