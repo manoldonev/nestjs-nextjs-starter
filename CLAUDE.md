@@ -26,6 +26,7 @@ Always use `yarn`, never npm or pnpm. Before a commit, `yarn lint`, `yarn type-c
 - TypeScript: explicit return types on exported functions; `unknown` instead of `any`.
 - Commits: conventional commits (`feat(api): …`, `fix(web): …`).
 - Tests: write the cheapest test that can prove a thing, and never repeat a check on a slower layer. Binding for plans, builds and reviews: [docs/test-pyramid.md](docs/test-pyramid.md).
+- Disk: agents work in the checkout that they were given. They do not copy or clone the repo, and they do not run an install in a copy. They read another branch with `git show`, and they remove a trial copy before they report.
 
 ## CI costs
 
