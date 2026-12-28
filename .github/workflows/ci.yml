@@ -103,9 +103,26 @@ jobs:
             ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
             git --redact --verbose /repo
 
+      # The next step downloads about 200 MB, so a pull request without a change
+      # there skips it. HEAD is the merge into main, so its first parent is main.
+      # In doubt it runs. Deploy does not use these files.
+      - name: Does infra/ change?
+        id: infra
+        run: |
+          changed=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            files="$(git diff --name-only --no-renames HEAD^1 HEAD)"
+            if [ -n "$files" ] &&
+              ! grep -qE '^(infra/|\.github/workflows/ci\.yml$)' <<<"$files"; then
+              changed=false
+            fi
+          fi
+          echo "changed=$changed" >> "$GITHUB_OUTPUT"
+
       # Format and validity only: no token, no state, no request to Cloudflare.
       # The mount is read-only, and the lock file must already fit.
       - name: Terraform files are well-formed
+        if: steps.infra.outputs.changed == 'true'
         run: |
           docker run --rm -v "$PWD/infra/cloudflare:/infra:ro" -w /infra \
             -e TF_DATA_DIR=/tmp/terraform --entrypoint sh \

@@ -186,7 +186,7 @@ Cloudflare will add a secret header to every request it forwards. The API refuse
 
 ## Step 8. Turn on Cloudflare's protection (10 minutes)
 
-Menu names move around; search the dashboard for the bold names if you cannot find them. After step 13, change the rate limit and the HTTPS settings in the files, not in the dashboard.
+Menu names move around; search the dashboard for the bold names if you cannot find them. After step 13, change the rate limit, the custom rules and the HTTPS settings in the files, not in the dashboard.
 
 1. **Managed WAF rules:** **Security** → **Settings**, filter **Web application exploits** (older menu: **Security** → **WAF** → **Managed rules**). Make sure **Cloudflare managed ruleset** (or **Cloudflare Free Managed Ruleset**) is on.
 2. **Rate limiting:** **Security** → **Security rules** → **Create rule** → **Rate limiting rules** (older menu: **Security** → **WAF** → **Rate limiting rules**). Name `API burst`. When **URI Path** **starts with** `/api/`: the free plan does not offer the hostname here, and every address of the API starts with `/api/`. Under **When rate exceeds**: **50** requests, period **10 seconds**. Action **Block**, duration **10 seconds**. The free plan always counts per IP address, so there may be no field for it. Deploy.
@@ -197,7 +197,7 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 
 ## Step 9. Connect GitHub to Cloudflare (10 minutes)
 
-1. Cloudflare → your profile icon → **My Profile** → **API Tokens** → **Create Token** → template **Edit Cloudflare Workers** → **Use template**. Name it, for example `yourapp-deploy`. The form lists policies: click the pencil next to **Zone policy** and include only your domain, then the pencil next to **Account policy** and include only your account. Delete the permission **Workers R2 Storage** from the Account policy; type `R2` into its search box to find it. The deploy does not use R2, Cloudflare's file storage. Leave the rest. (An older form calls these **Zone Resources** and **Account Resources**.) **Continue to summary** → **Create Token**. Copy it (shown once).
+1. Cloudflare → your profile icon → **My Profile** → **API Tokens** → **Create Token** → template **Edit Cloudflare Workers** → **Use template**. Name it, for example `yourapp-deploy`. The form lists policies: click the pencil next to **Zone policy** and include only your domain, then the pencil next to **Account policy** and include only your account. Delete the permission **Workers R2 Storage** from the Account policy; type `R2` into its search box to find it. The deploy does not use R2, Cloudflare's file storage. Leave the rest. (An older form calls these **Zone Resources** and **Account Resources**.) **Continue to summary** → **Create Token**. Copy it (shown once). After step 13, change this token in the files, not in the dashboard.
 2. Copy your **Account ID**: Cloudflare home → **Workers & Pages**; it is in the right-hand column (or in the browser address bar after `dash.cloudflare.com/`).
 3. In GitHub (**Settings** → **Secrets and variables** → **Actions**), add:
 
@@ -274,7 +274,7 @@ Every `FAIL` line says what to fix. Engineers can run the same check locally wit
 
 Your app is complete without this step. Steps 6 to 8 are clicks in the Cloudflare dashboard, and no file records them. Terraform takes those settings over into files in `infra/cloudflare`, so a change is reviewed like code and a change in the dashboard shows up. It imports what exists and changes nothing in Cloudflare. The only new things that stay are a second, free Cloudflare account with a storage bucket, and new keys. You run each command yourself, on your computer. Do not paste a token into a chat, an issue or a file.
 
-After this step Terraform owns the DNS record of the API, **all** rules of the header rules and of the rate limiting rules, the SSL/TLS mode, **Always Use HTTPS** and the minimum TLS version. The website's domain stays in `apps/web/cloudflare.config.ts`. The managed WAF rules, Bot fight mode and Cloudflare Access stay clicks.
+After this step Terraform owns the DNS record of the API, **all** rules of the header rules, of the rate limiting rules and, if you have some, of the custom rules, the SSL/TLS mode, **Always Use HTTPS**, the minimum TLS version, and the name and the rights of the deploy token (step 9), but not its value. The website's domain stays in `apps/web/cloudflare.config.ts`. The managed WAF rules, Bot fight mode and Cloudflare Access stay clicks.
 
 The commands are for macOS. On another system install Terraform [as HashiCorp describes](https://developer.hashicorp.com/terraform/install), and use your own password store in place of the Keychain in item 7.
 
@@ -291,7 +291,7 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
    terraform version
    ```
 
-2. **Make the read-only token.** Cloudflare → **My Profile** → **API Tokens** → **Create Token** → **Create Custom Token**. Name `yourapp-terraform-read`. The form lists policies, and the pencil next to one opens it. In the **Zone policy** include only your domain, and use the search box to find four permissions: `DNS`, `Zone Settings`, `Zone WAF`, `Transform Rules`. Tick only **Read** in each row. For the end date take the longest preset up to one year. With **Custom**, look at the start date: it can be tomorrow, and until then each call fails with "Authentication error". Save the token in the password manager. It can only read, so a wrong step cannot change the site.
+2. **Make the read-only token.** Cloudflare → **My Profile** → **API Tokens** → **Create Token** → **Create Custom Token**. Name `yourapp-terraform-read`. The form lists policies, and the pencil next to one opens it. In the **Zone policy** include only your domain, and use the search box to find four permissions: `DNS`, `Zone Settings`, `Zone WAF`, `Transform Rules`. Tick only **Read** in each row. Then add one right outside the Zone policy: **User** → **API Tokens** → **Read**. `tokens.tf` describes the deploy token, and without this right every plan fails on it. For the end date take the longest preset up to one year. With **Custom**, look at the start date: it can be tomorrow, and until then each call fails with "Authentication error". Save the token in the password manager. It can only read, so a wrong step cannot change the site.
 3. **Make a second account, and the bucket in it.** A bucket is a folder in R2, Cloudflare's file storage. It will hold the state, and the state holds the Origin secret. In the account of your site, each token that may edit Workers can reach each bucket: it can publish a Worker that is connected ("bound") to the bucket, and [Cloudflare asks for no right on the bucket](https://developers.cloudflare.com/workers/authorization/workers/). The deploy token in GitHub is such a token. So the bucket goes into an account that holds nothing else.
 
    - Look at the deploy token of step 9: **My Profile** → **API Tokens** → that token → **Edit**. Its **Account policy** must include only the account of your site, not all accounts. If the policy lists **Workers R2 Storage**, delete that permission: the deploy does not need it. Save. The value of the token stays, so GitHub needs no change.
@@ -340,10 +340,10 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
 
 6. **Fill in your values.** Make a branch. Then open two files in `infra/cloudflare`:
 
-   - `terraform.tfvars`: the zone id (a zone is your domain in Cloudflare; the id is on the overview page of the domain), the host name of the API (`api.yourapp.com`), and the host name of the Render URL, without `https://`. The two `ref` values come in item 10.
+   - `terraform.tfvars`: the zone id (a zone is your domain in Cloudflare; the id is on the overview page of the domain), the host name of the API (`api.yourapp.com`), and the host name of the Render URL, without `https://`. Also the name of the deploy token (step 9) and the id of the account **of your site**. The `ref` values and your user id come in items 9 and 10.
    - `backend.hcl`: the name of the bucket, and the id of the **second** account in place of `SECOND_ACCOUNT_ID`. You find it under **R2** in that account, or in the address bar after `dash.cloudflare.com/` while it is open.
 
-   Both files are committed and hold no secret. In a public repository they show the Render address of your API; the lock of step 7 refuses direct requests to it.
+   Both files are committed and hold no secret. In a public repository they show the ids of your zone, accounts and user, and the Render address of your API; the lock of step 7 refuses direct requests to it.
 
 7. **Give the keys to this terminal only.** Open a new terminal in the folder of the repository and go to the files. All commands from here on run in this folder and this terminal.
 
@@ -405,9 +405,17 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
    cf rulesets | jq -r '.result[] | select(.kind == "zone") | [.id, .phase] | @tsv'
    ```
 
-   The first list shows the DNS records. Note the id of the `api` record. The second list shows the rulesets: Cloudflare keeps all rules of one kind together in a ruleset. _Check:_ it has `http_request_late_transform` (the header rule of step 7) and `http_ratelimit` (the rate limit of step 8). Note both ids.
+   The first list shows the DNS records. Note the id of the `api` record. The second list shows the rulesets: Cloudflare keeps all rules of one kind together in a ruleset. _Check:_ it has `http_request_late_transform` (the header rule of step 7) and `http_ratelimit` (the rate limit of step 8). Note both ids. If you made custom rules, it also has `http_request_firewall_custom`: note that id too. If it is not there, delete `rules.tf`, and the line `crawler_rule_ref` in `terraform.tfvars` and its block in `variables.tf`.
 
-10. **Compare the two rules with the files.** This prints everything but the secret value. Run it for each of the two ruleset ids:
+   Now the deploy token. This prints the id, the name and the rights of each of your tokens, and no value of a token:
+
+   ```bash
+   curl -s -H "Authorization: Bearer $CLOUDFLARE_API_TOKEN" "https://api.cloudflare.com/client/v4/user/tokens?per_page=50" | jq '.result[] | {id, name, policies: [.policies[] | {effect, resources, permission_groups: [.permission_groups[] | {id, name}]}]}'
+   ```
+
+   Find the deploy token and note its `id`. Your user id is in its `resources`, after `com.cloudflare.api.user.`. Put it into `terraform.tfvars`.
+
+10. **Compare the rules and the token with the files.** This prints everything but the secret value. Run it for each ruleset id of item 9:
 
     ```bash
     RULESET_ID="ID_OF_THE_RULESET"
@@ -415,10 +423,11 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
     ```
 
     - Put the `ref` of each rule into `terraform.tfvars`. It is Cloudflare's name for the rule, and it tells Terraform that this is the same rule.
-    - Compare the rest with `origin-verify.tf` and `rate-limit.tf`. Where Cloudflare shows something else, change the file, not Cloudflare. If a ruleset has a `description` that is not empty, add it beside `name`.
-    - _Check:_ one rule in each ruleset. With more rules, add each to the file, or Terraform removes them later.
+    - Compare the rest with `origin-verify.tf`, `rate-limit.tf` and `rules.tf`. Where Cloudflare shows something else, change the file, not Cloudflare. If a ruleset has a `description` that is not empty, add it beside `name`.
+    - _Check:_ one rule in each ruleset. With more rules, add each to the file, or Terraform removes them later. `rules.tf` has two stricter rules as comments, with what each one costs.
+    - Compare the deploy token of item 9 with `tokens.tf`. The policies, and the rights inside each, must stand in the order in which the command shows them: account, zone, user, and the ids sorted. Do not copy the order of the **Terraform** view in the dashboard: it is another one, and the plan then shows a change. If your token has other rights, write yours into the file.
 
-11. **Write the import blocks.** Copy the example, and put the ids of item 9 into `imports.tf`: the zone id in all six blocks, the record id, and the two ruleset ids.
+11. **Write the import blocks.** Copy the example, and put the ids of item 9 into `imports.tf`: the zone id, the record id, the ruleset ids and the id of the deploy token. Without custom rules, delete the block `custom_firewall`.
 
     ```bash
     cp imports.tf.example imports.tf
@@ -430,16 +439,18 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
     terraform plan
     ```
 
-    _Good:_ "6 to import, 0 to add, 1 to change, 0 to destroy". The one change is the header rule, with the words "The value is unchanged": Terraform only notes that the value is secret.
+    _Good:_ "8 to import, 0 to add, 1 to change, 0 to destroy", or 7 to import without custom rules. The one change is the header rule, with the words "The value is unchanged": Terraform only notes that the value is secret.
 
     _Stop when_ you see one of these:
 
     - Something is added or destroyed: an id in `imports.tf` or a `ref` is wrong.
+    - The plan fails on the deploy token: the read-only token lacks **User** → **API Tokens** → **Read** (item 2).
+    - The deploy token changes: most often only the order differs (item 10).
     - A second thing changes: the file differs from Cloudflare. Change the file until the plan is good. For example, if you chose **Full** in step 6, write `full` in place of `strict` in `settings.tf`.
     - Rules disappear: the token lacks a right of item 2, or a rule is missing in the file.
     - The header rule lacks the words "The value is unchanged": the secret in your Keychain differs from the one in Cloudflare.
 
-13. **Import.** Read the plan once more, then type `yes`. This writes the state into the bucket.
+13. **Import.** Read the plan once more, then type `yes`. This writes the state into the bucket. The read-only token is enough, because an import changes nothing in Cloudflare.
 
     ```bash
     terraform apply
@@ -455,7 +466,7 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
     _Check:_ "No changes. Your infrastructure matches the configuration."
 
 15. **See what drift looks like.** Change one word of the rule's description in `rate-limit.tf` and run `terraform plan`. Read the difference. A warning with "403 Forbidden" is fine: the provider tries the change without making it, and the token only reads. Undo the word, and do not apply.
-16. **Finish.** `git status` shows only `.tf` files, `terraform.tfvars` and `backend.hcl`. Commit, push and merge. Close the terminal, so the secrets are gone from it. The copy in the Keychain stays for the next session.
+16. **Finish.** `git status` shows only `.tf` files, `terraform.tfvars` and `backend.hcl`. Commit, push and merge, before anybody runs `apply` again. Until the files are on `main`, a plan from `main` does not know the imported settings and says "to destroy", for example "1 to destroy" for a deploy token that you took over later. Close the terminal, so the secrets are gone from it. The copy in the Keychain stays for the next session.
 
 **Success:** `terraform plan` shows no change, and the files are on `main`.
 
@@ -463,7 +474,8 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
 
 ### Changing a setting later
 
-- **For a real change:** make a second token with the same four rights as **Edit**, with a short preset as the end date, such as **7 days**. Give the keys to the terminal (item 7), with this token in place of the read-only one. Change the file, run `terraform plan`, open a pull request with it, merge, then run `terraform apply` from `main`. In a new clone run the command of item 8 first.
+- **For a real change:** make a second token with the same four zone rights as **Edit** and **User** → **API Tokens** → **Read** (item 2), with a short preset as the end date, such as **7 days**. Give the keys to the terminal (item 7), with this token in place of the read-only one. Change the file, run `terraform plan`, open a pull request with it, merge, then run `terraform apply` from `main`. In a new clone run the command of item 8 first.
+- **To change the rights of the deploy token,** the second token needs **User** → **API Tokens** → **Edit** in place of Read. Such a token can make tokens with other rights, so give it the shortest end date and delete it at once afterward. The value of the deploy token stays, so GitHub needs no change. Never let Terraform make the deploy token new: its value would then be in the state.
 - **After an emergency change in the dashboard,** put the same change into the file, or the next `apply` undoes it.
 - **A DNS record or a kind of rule that is not in the files** is left alone. To take one over, add an import block for it in `imports.tf`, and let Terraform write the file with `terraform plan -generate-config-out=generated.tf`. Keep `origin-verify.tf` in the folder, or the secret lands in the generated file in clear text. Move the new block into a file of yours without the lines that end in `= null`, delete `generated.tf`, and go on as in items 12 to 14.
 - **A lost state file** costs nothing in Cloudflare. R2 keeps no old copies, so repeat items 7 to 14.
@@ -504,10 +516,10 @@ The API refuses traffic until both sides have the new value. **Success:** `https
 
 ## Day-to-day
 
-- **A weekly look at drift** (if you did step 13): give the keys to a terminal (item 7) and run `terraform plan` in `infra/cloudflare`. It says "No changes", or it shows what someone changed in the dashboard.
 - **The first visit after a quiet period is slow** (about a minute): Render's free plan sleeps after 15 idle minutes. This is expected.
 - **Changing the database layout:** edit `packages/db/src/schema.ts`, run `yarn db:generate`, commit the new file in `packages/db/migrations`. The deploy applies it.
 - **Pausing deploys:** change the repository variable `DEPLOY_ENABLED` to any value but `true`, such as `false`, or delete it. Merges to `main` and manual runs then change nothing in production; a deploy that is already running still finishes. To resume, set it to exactly `true`, then **Actions** → **Deploy** → **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
+- **A weekly look at drift** (if you did step 13): give the keys to a terminal (item 7) and run `terraform plan` in `infra/cloudflare`. It says "No changes", or it shows what someone changed in the dashboard.
 - **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save; then update the value in the Cloudflare `Origin verify` rule. The API refuses traffic for the minute in between. If you did step 13, do not edit the rule in the dashboard; follow [Rotating the Origin secret with Terraform](#rotating-the-origin-secret-with-terraform).
 - **Secrets live only** in Render's Environment page, GitHub's Actions secrets, and Neon. With step 13 also in your password manager, the Keychain (the Origin secret) and the Terraform state in the bucket of the second account. Never paste them into code, issues or chat.
 
