@@ -286,16 +286,20 @@ You do not need this for the first deploy, and the template does not switch it o
 2. Decide for each answer whether it may be stored. The Worker says so with a **response header**, a line of information sent along with the page. For example:
 
    ```
-   Cloudflare-CDN-Cache-Control: public, max-age=3600, stale-while-revalidate=604800, stale-if-error=604800
+   Cloudflare-CDN-Cache-Control: public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800
    ```
 
    | Part                            | Meaning                                                                                          |
    | ------------------------------- | ------------------------------------------------------------------------------------------------ |
-   | `public, max-age=3600`          | The copy is fresh for one hour (3,600 seconds).                                                  |
+   | `public, max-age=86400`         | The copy is fresh for one day (86,400 seconds).                                                  |
    | `stale-while-revalidate=604800` | For 7 more days, a visitor gets the old copy at once while Cloudflare makes a new one.           |
    | `stale-if-error=604800`         | For 7 more days, the old copy also stays in use when making a new one fails with a server error. |
 
-   Only Cloudflare reads this header, and removes it before the page goes to the browser. Choose shorter times if old data is a problem.
+   Only Cloudflare reads this header, and removes it before the page goes to the browser.
+
+   One day is what an app built from this template uses. It fits data that changes mostly with a deploy, because a deploy empties the store. The trade-off: a longer time means fewer reads of the database, but a change of the data without a deploy shows up later. With one hour, each page that somebody opens is built again up to 24 times a day. Choose a shorter time if your data changes during the day.
+
+3. Give the web framework the same request for every visitor. See [One copy for everybody](#one-copy-for-everybody) below.
 
 **Rules for what may be stored:**
 
@@ -306,13 +310,60 @@ You do not need this for the first deploy, and the template does not switch it o
 **What changes for you afterward:**
 
 - **A deploy empties the store.** Each new version of the Worker starts with none, so the first view of each page after a deploy is slow again.
-- **Changed data shows up late.** Visitors can see the old page until its time runs out, plus one more visit. To show a change at once, run the **Deploy** workflow again.
+- **Changed data shows up late.** Visitors can see the old page until its time runs out, plus one more visit. To show changed data at once, run the **Deploy** workflow again, which empties the store. First read [Before you rely on a deploy](#before-you-rely-on-a-deploy-to-empty-the-store).
 - **Every request counts.** Stored pages and static files (images, styles, scripts) then count toward the 100,000 requests a day ([pricing](https://developers.cloudflare.com/workers/cache/#pricing)). One page view can be many requests.
-- **Opening the pages from GitHub Actions after a deploy may not help every visitor.** This is called a warm-up. _Observed, confirm in Cloudflare's docs:_ copies are kept per Cloudflare location, so a warm-up from one place may not help visitors elsewhere. The docs describe a second, shared layer that should serve other locations too ([tiered cache](https://developers.cloudflare.com/workers/cache/#tiered-cache)). Measure from where your visitors are before you rely on a warm-up.
+- **Do not open all pages after each deploy to fill the store.** This is called a warm-up. In an app built from this template it used a large share of the month's free database transfer in one day, because every page read the database again after every deploy. It was removed. Let the first visitor of each page fill the store.
 
 **Success:** open the same page twice, with the browser's developer tools on the **Network** tab. The response header `Cf-Cache-Status` says `MISS` the first time (the Worker ran) and `HIT` the second time (the stored copy).
 
 **If this fails:** `BYPASS` means the answer was not allowed into the store, for example because it carries `no-store` or sets a cookie. A few are normal right after a deploy. See [debugging](https://developers.cloudflare.com/workers/cache/debugging/).
+
+### One copy for everybody
+
+A store in front of a website keeps copies apart by address, and by the request headers that the answer names in its `Vary` header. The server of the web framework ([vinext](https://vinext.dev/) 1.4.9) also reads request headers that it does **not** name there. So one visitor's request can change the stored copy for everybody:
+
+| Request header                                                   | What it changes in the answer                                                    |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `X-Vinext-Mounted-Layouts`                                       | Leaves out the parts of the page that this visitor's browser already has.        |
+| `Content-Security-Policy`, `Content-Security-Policy-Report-Only` | A nonce (a one-time password for scripts) in them is written into the HTML.      |
+| `User-Agent`                                                     | Decides if the title and the description stand in the head of the page or later. |
+
+Before you switch the store on, remove or fix them before the framework sees the request. The template starts the framework directly (`entrypoint: 'vinext/server/fetch-handler'` in `apps/web/cloudflare.config.ts`). Put a small file of your own in between, for example `apps/web/worker/index.ts`, and set `entrypoint: './worker/index.ts'`:
+
+```ts
+import handler from 'vinext/server/fetch-handler';
+
+type Fetch = (typeof handler)['fetch'];
+
+export default {
+  async fetch(...[request, env, ctx]: Parameters<Fetch>) {
+    const common = new Request(request);
+    common.headers.delete('X-Vinext-Mounted-Layouts');
+    common.headers.delete('Content-Security-Policy');
+    common.headers.delete('Content-Security-Policy-Report-Only');
+    common.headers.set('User-Agent', 'starter-web');
+    // Set the headers of the rules above on this answer before you return it.
+    return handler.fetch(common, env, ctx);
+  },
+};
+```
+
+Also set `htmlLimitedBots: /.*/` in `apps/web/next.config.ts`, so that the title is in the head for everyone. Look at this list again with each new version of vinext, because a new version can read another header.
+
+### Before you rely on a deploy to empty the store
+
+The website must go out **after** the API: first the new API runs, then the website is deployed. In the other order the new, empty store fills with pages made from old API answers, and they stay for a day.
+
+**The template does not do this yet.** In `.github/workflows/deploy.yml` the jobs **Deploy API to Render** and **Deploy web to Cloudflare Workers** start at the same time, and the API job only asks Render to deploy. It does not wait for the new version. This is harmless while no page is stored. Before you switch the store on, change two things:
+
+1. The API job waits until Render runs the new version, and fails if it does not.
+2. The web job waits for the API job (`needs: api`).
+
+When only data changed and the API keeps no copy of its own, the order does not matter.
+
+### Coming
+
+Storing the public answers of the API at Cloudflare too, and emptying them with each deploy, is being tested in an app built from this template. It will follow as its own pull request.
 
 ## Fallback: website on Vercel instead of Cloudflare Workers
 
