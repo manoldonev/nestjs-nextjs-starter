@@ -26,7 +26,7 @@ Always use `yarn`, never npm or pnpm. Before a commit, `yarn lint`, `yarn type-c
 - TypeScript: explicit return types on exported functions; `unknown` instead of `any`.
 - Commits: conventional commits (`feat(api): …`, `fix(web): …`).
 - Tests: write the cheapest test that can prove a thing, and never repeat a check on a slower layer. Binding for plans, builds and reviews: [docs/test-pyramid.md](docs/test-pyramid.md).
-- Disk: agents work in the checkout or git worktree that they were given, and they can install dependencies there. They read another branch with `git show <ref>:<path>`. When they need a second tree, for example to run another branch, they make a git worktree outside the temp and scratch folders, never a copy or clone of the repo. Before they report, they remove each worktree that they made, or report its path when it holds work to keep. Copies that a shipped script or test makes are not covered.
+- Disk: agents work in the checkout or git worktree that they were given, and they can install dependencies there. They read another branch with `git show <ref>:<path>`. When they need a second tree, for example to run two branches side by side, they make a git worktree outside the temp and scratch folders, never a copy or clone of the repo. Before they report, they remove each worktree that they made, or report its path when it holds work to keep. Copies that a shipped script or test makes are not covered. A merged or closed PR's worktree is removed at once.
 
 ## CI costs
 
