@@ -36,13 +36,13 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 - A **payment card**. Cloudflare asks for one to turn on its free Zero Trust plan and does not charge it. Render and Neon do not need one for their free plans.
 - A **password manager** or a notes file only you can open, to keep the values you copy along the way.
 
-## Free plan limits (checked 2026-12-20, GitHub Actions 2026-12-22)
+## Free plan limits (checked 2026-12-20, GitHub Actions 2026-12-22, Cloudflare Workers 2026-12-26)
 
 | Service                        | What the free plan gives you                                                                                                                  | Source                                                                                                                                      |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
 | Render web service             | 512 MB RAM, 0.1 CPU, 750 hours a month. **Sleeps after 15 minutes with no visits; the next visit waits about 1 minute.** No shell access.     | [render.com/docs/free](https://render.com/docs/free)                                                                                        |
 | Neon Postgres                  | **1 GB storage per project**, 100 compute-hours a month per project, sleeps after 5 idle minutes, 5 GB data transfer a month. No card needed. | [neon.com/pricing](https://neon.com/pricing)                                                                                                |
-| Cloudflare Workers             | 100,000 requests a day, 10 ms CPU per request, static files free and unlimited.                                                               | [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)                                                              |
+| Cloudflare Workers             | 100,000 requests a day, 10 ms CPU per request, static files free and unlimited ([not with stored pages](#optional-stored-pages)).             | [Workers pricing](https://developers.cloudflare.com/workers/platform/pricing/)                                                              |
 | Cloudflare Zero Trust (Access) | $0, up to 50 users. Needs payment details, not charged.                                                                                       | [Zero Trust plans](https://www.cloudflare.com/plans/zero-trust-services/), [setup](https://developers.cloudflare.com/cloudflare-one/setup/) |
 | Cloudflare WAF                 | The "Cloudflare Free Managed Ruleset".                                                                                                        | [Managed rules](https://developers.cloudflare.com/waf/managed-rules/)                                                                       |
 | Cloudflare rate limiting       | 1 rule, counted per IP address over 10 seconds.                                                                                               | [Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/)                                                           |
@@ -266,11 +266,104 @@ Every `FAIL` line says what to fix. Engineers can run the same check locally wit
 
 ## Day-to-day
 
-- **The first visit after a quiet period is slow** (about a minute): Render's free plan sleeps after 15 idle minutes. This is expected.
+- **The first visit after a quiet period is slow** (about a minute): Render's free plan sleeps after 15 idle minutes. This is expected. If your pages read from the API, [storing them](#optional-stored-pages) lets a stored page skip that wait.
 - **Changing the database layout:** edit `packages/db/src/schema.ts`, run `yarn db:generate`, commit the new file in `packages/db/migrations`. The deploy applies it.
 - **Pausing deploys:** change the repository variable `DEPLOY_ENABLED` to any value but `true`, such as `false`, or delete it. Merges to `main` and manual runs then change nothing in production; a deploy that is already running still finishes. To resume, set it to exactly `true`, then **Actions** → **Deploy** → **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
 - **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save; then update the value in the Cloudflare `Origin verify` rule. The API refuses traffic for the minute in between.
 - **Secrets live only** in Render's Environment page, GitHub's Actions secrets, and Neon. Never paste them into code, issues or chat.
+
+## Optional: stored pages
+
+You do not need this for the first deploy, and the template does not switch it on. Read it when your pages show data, get slow, or fail with **Error 1102** (the page used too much computing time).
+
+**Why.** The website runs as a **Worker**: a small program that Cloudflare starts for each request. **CPU time** is the time that program spends computing; waiting for the API does not count. The free plan allows 10 ms per request ([limits](https://developers.cloudflare.com/workers/platform/limits/#cpu-time)). Building ("rendering") a page with a lot of data can cost far more: in a project built from this starter it took tens of milliseconds.
+
+**What helps.** [Workers Cache](https://developers.cloudflare.com/workers/cache/) is a store of finished answers in front of the Worker. When a page is in the store, Cloudflare sends that copy and the Worker does not run, so it uses no CPU time. The first view of each page still runs the Worker, so this does not make a heavy page cheap to build.
+
+**What it takes.** This is a code change, for an engineer:
+
+1. Switch the store on with `cache: { enabled: true }` in the `defineWorker` part of `apps/web/cloudflare.config.ts`.
+2. Decide for each answer whether it may be stored. The Worker says so with a **response header**, a line of information sent along with the page. For example:
+
+   ```
+   Cloudflare-CDN-Cache-Control: public, max-age=86400, stale-while-revalidate=604800, stale-if-error=604800
+   ```
+
+   | Part                            | Meaning                                                                                          |
+   | ------------------------------- | ------------------------------------------------------------------------------------------------ |
+   | `public, max-age=86400`         | The copy is fresh for one day (86,400 seconds).                                                  |
+   | `stale-while-revalidate=604800` | For 7 more days, a visitor gets the old copy at once while Cloudflare makes a new one.           |
+   | `stale-if-error=604800`         | For 7 more days, the old copy also stays in use when making a new one fails with a server error. |
+
+   Only Cloudflare reads this header, and removes it before the page goes to the browser.
+
+   One day is what an app built from this template uses. It fits data that changes mostly with a deploy, because a deploy empties the store. The trade-off: a longer time means fewer reads of the database, but a change of the data without a deploy shows up later. With one hour, each page that somebody opens is built again up to 24 times a day. Choose a shorter time if your data changes during the day.
+
+3. Give the web framework the same request for every visitor. See [One copy for everybody](#one-copy-for-everybody) below.
+
+**Rules for what may be stored:**
+
+- **Only pages that are the same for everyone.** All visitors get the same copy, and Cloudflare does not look at cookies to tell them apart. Never store a page that depends on a login, a cookie or another request header.
+- **Only complete pages.** Send the header only with status 200, and only when every part of the page loaded. Otherwise a short API failure stays visible for hours.
+- **Say no explicitly.** An answer without any cache header can be stored too: a 200 for 2 hours, a 404 for 3 minutes ([defaults](https://developers.cloudflare.com/workers/cache/configuration/#cache-control-semantics)). Send `Cache-Control: no-store` with everything that must not be stored.
+
+**What changes for you afterward:**
+
+- **A deploy empties the store.** Each new version of the Worker starts with none, so the first view of each page after a deploy is slow again.
+- **Changed data shows up late.** Visitors can see the old page until its time runs out, plus one more visit. To show changed data at once, run the **Deploy** workflow again, which empties the store. First read [Before you rely on a deploy](#before-you-rely-on-a-deploy-to-empty-the-store).
+- **Every request counts.** Stored pages and static files (images, styles, scripts) then count toward the 100,000 requests a day ([pricing](https://developers.cloudflare.com/workers/cache/#pricing)). One page view can be many requests.
+- **Do not open all pages after each deploy to fill the store.** This is called a warm-up. In an app built from this template it used a large share of the month's free database transfer in one day, because every page read the database again after every deploy. It was removed. Let the first visitor of each page fill the store.
+
+**Success:** open the same page twice, with the browser's developer tools on the **Network** tab. The response header `Cf-Cache-Status` says `MISS` the first time (the Worker ran) and `HIT` the second time (the stored copy).
+
+**If this fails:** `BYPASS` means the answer was not allowed into the store, for example because it carries `no-store` or sets a cookie. A few are normal right after a deploy. See [debugging](https://developers.cloudflare.com/workers/cache/debugging/).
+
+### One copy for everybody
+
+A store in front of a website keeps copies apart by address, and by the request headers that the answer names in its `Vary` header. The server of the web framework ([vinext](https://vinext.dev/) 1.4.9) also reads request headers that it does **not** name there. So one visitor's request can change the stored copy for everybody:
+
+| Request header                                                   | What it changes in the answer                                                    |
+| ---------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `X-Vinext-Mounted-Layouts`                                       | Leaves out the parts of the page that this visitor's browser already has.        |
+| `Content-Security-Policy`, `Content-Security-Policy-Report-Only` | A nonce (a one-time password for scripts) in them is written into the HTML.      |
+| `User-Agent`                                                     | Decides if the title and the description stand in the head of the page or later. |
+
+Before you switch the store on, remove or fix them before the framework sees the request. The template starts the framework directly (`entrypoint: 'vinext/server/fetch-handler'` in `apps/web/cloudflare.config.ts`). Put a small file of your own in between, for example `apps/web/worker/index.ts`, and set `entrypoint: './worker/index.ts'`:
+
+```ts
+import handler from 'vinext/server/fetch-handler';
+
+type Fetch = (typeof handler)['fetch'];
+
+export default {
+  async fetch(...[request, env, ctx]: Parameters<Fetch>) {
+    const common = new Request(request);
+    common.headers.delete('X-Vinext-Mounted-Layouts');
+    common.headers.delete('Content-Security-Policy');
+    common.headers.delete('Content-Security-Policy-Report-Only');
+    common.headers.set('User-Agent', 'starter-web');
+    // Set the headers of the rules above on this answer before you return it.
+    return handler.fetch(common, env, ctx);
+  },
+};
+```
+
+Also set `htmlLimitedBots: /.*/` in `apps/web/next.config.ts`, so that the title is in the head for everyone. Look at this list again with each new version of vinext, because a new version can read another header.
+
+### Before you rely on a deploy to empty the store
+
+The website must go out **after** the API: first the new API runs, then the website is deployed. In the other order the new, empty store fills with pages made from old API answers, and they stay for a day.
+
+**The template does not do this yet.** In `.github/workflows/deploy.yml` the jobs **Deploy API to Render** and **Deploy web to Cloudflare Workers** start at the same time, and the API job only asks Render to deploy. It does not wait for the new version. This is harmless while no page is stored. Before you switch the store on, change two things:
+
+1. The API job waits until Render runs the new version, and fails if it does not.
+2. The web job waits for the API job (`needs: api`).
+
+When only data changed and the API keeps no copy of its own, the order does not matter.
+
+### Coming
+
+Storing the public answers of the API at Cloudflare too, and emptying them with each deploy, is being tested in an app built from this template. It will follow as its own pull request.
 
 ## Fallback: website on Vercel instead of Cloudflare Workers
 
