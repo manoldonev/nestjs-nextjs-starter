@@ -64,6 +64,15 @@ tmp/
 temp/
 *.tmp
 
+# Terraform (infra/): the state, a saved plan and a generated file can hold the
+# origin secret (docs/security.md)
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+generated*.tf
+*.auto.tfvars
+
 .claude/pipeline-state/
 .claude/audit/
 .claude/second-shift.config.local.json

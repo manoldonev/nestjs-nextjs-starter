@@ -73,6 +73,7 @@ These are estimates: the job times of real runs in the public template, rounded 
 - **A pull request is tested on the `main` of now.** GitHub can keep an old merge commit when `main` moves on. The run merges the branch into the current `main` itself, so `main` has nothing to repeat after the merge. A new conflict fails in the first minute. When GitHub sees the conflict itself, it starts no run. If `ci.yml` changed on `main` after the run was made, `main` runs everything again, because the old run did not have the new checks.
 - **Types are checked once.** `yarn type-check` checks the specs too, so jest compiles them without a second check (`tsconfig.spec.json`). `yarn test` alone does not find type errors.
 - **Every run of the checks builds the API image**, because a skipped run on `main` relies on it. The layers are cached between pushes to the same pull request.
+- **The Terraform check runs only when `infra/` or `ci.yml` changes.** It downloads about 200 MB. A push to `main` that runs the checks always includes it.
 - **`ubuntu-slim`** for small jobs, a time limit on every job, and Dependabot once a month. Security updates for npm packages come at once if you [turned them on](#turn-on-security-updates).
 
 Public and private repositories run the same CI. A switch would need setup, and the private path would then never be tested in the template. Only CodeQL differs, because it needs a paid add-on in a private repository: it starts in a public one and turns itself on if you publish yours. Until then only its weekly schedule starts one small job, about $0.002.
@@ -99,4 +100,4 @@ Public and private repositories run the same CI. A switch would need setup, and 
 
 ---
 
-**Last Updated:** 2026-12-23
+**Last Updated:** 2026-12-28

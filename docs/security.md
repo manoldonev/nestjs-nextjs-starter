@@ -1,7 +1,7 @@
 # Security Guidelines
 
 **Source of Truth for:** Security requirements, validation, authentication
-**Last Updated:** 2026-12-25
+**Last Updated:** 2026-12-28
 **Related:** [CLAUDE.md](../CLAUDE.md), [.claude/rules/api.md](../.claude/rules/api.md)
 
 > If updating security requirements, update HERE ONLY.
@@ -168,6 +168,25 @@ When adding authentication:
 - Rotate secrets regularly
 - Use different secrets per environment
 
+### Terraform
+
+The Cloudflare settings can be kept in `infra/cloudflare` ([DEPLOY.md](../DEPLOY.md) step 13, optional). Only you, the operator, run Terraform, on your own machine. No agent and no CI job gets a token of this table or the state.
+
+| Token or key           | Rights                                                                                                                                                                     | Where it lives                             |
+| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Cloudflare read token  | Zone: `DNS`, `Zone Settings`, `Zone WAF`, `Transform Rules`, all Read; 1 zone. User: `API Tokens` Read, because `tokens.tf` describes the deploy token and a plan reads it | Password manager; one terminal; 1 year     |
+| Cloudflare edit token  | The same four as Edit; 1 zone. User: `API Tokens` Read, or Edit only to change the deploy token. Made only for a real change                                               | Password manager; one terminal; short date |
+| R2 key of the state    | Object Read & Write on the state bucket only, in the second account                                                                                                        | Password manager; one terminal             |
+| Origin secret (a copy) | The value of `X-Origin-Verify`                                                                                                                                             | The macOS Keychain; one terminal           |
+
+- **The state** is `cloudflare/terraform.tfstate` in a private R2 bucket with locking and no public access. The bucket is alone in a second Cloudflare account. It is named in `infra/cloudflare/backend.hcl`. It holds the origin secret in clear text, so only the operator may have access to that account. R2 keeps no old versions.
+- **An R2 bucket in the same account as the Workers is readable by any token that may edit Workers.** The token publishes a Worker that is bound to the bucket, and the Worker reads, changes or deletes the files. No R2 right is needed. Cloudflare documents this: "you do not need separate permissions on the bound resources to deploy the Worker" ([Workers authorization](https://developers.cloudflare.com/workers/authorization/workers/)). We know of no setting that closes one bucket inside an account.
+- **The deploy token in GitHub is not in this table.** It has the rights of [DEPLOY.md](../DEPLOY.md) step 9, and `infra/cloudflare/tokens.tf` lists them. Its value is in neither the files nor the state, because Terraform imports the token and does not make it. A token with `API Tokens` Edit can make tokens with other rights, so it lives only as long as the change.
+- **The deploy token in GitHub must not reach the state.** This holds while the token covers only the account of the site. [DEPLOY.md](../DEPLOY.md) step 13 checks that in item 3 and tests it in item 5. The token also gets no R2 right, because the deploy does not need one: the template **Edit Cloudflare Workers** gives `Workers R2 Storage` write, and step 9 removes it.
+- **The secret in the files.** The provider does not mark the header value as secret. So `origin-verify.tf` takes it from a sensitive variable, which the value reaches through `TF_VAR_origin_verify_secret`. A file that Terraform generates for this rule would hold the value in clear text, and gitleaks does not find it. `terraform show -json`, `terraform state pull` and `TF_LOG` can print it too.
+- **Never in git:** the state and its backup, saved plans, generated files, `*.auto.tfvars` and `.terraform/`. Ignore rules cover them, and `yarn test` fails for a tracked one. `terraform.tfvars` and `backend.hcl` are committed and hold no secret. In a public repository they do show the ids of the zone, the accounts and the user, and the Render address of the API; the origin lock refuses direct requests to it.
+- **CI** checks only the format and the validity of the files, in a pinned image, with no token and no state. A pull request that changes nothing in `infra/` skips it.
+
 ---
 
-**Last Updated:** 2026-12-25
+**Last Updated:** 2026-12-28

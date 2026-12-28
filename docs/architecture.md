@@ -76,6 +76,7 @@ nestjs-nextjs-starter/
 │
 ├── .claude/                 # Claude Code settings and rules
 ├── docs/                    # Architecture, security, decisions
+├── infra/cloudflare/        # Terraform files for the Cloudflare settings (optional, DEPLOY.md step 13)
 ├── scripts/                 # Development scripts
 ├── docker-compose.yml       # Local infrastructure
 └── package.json            # Root workspace config
