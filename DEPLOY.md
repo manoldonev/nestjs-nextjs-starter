@@ -9,7 +9,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
                      └──► api.yourapp.com     API (Render) ──► database (Neon)
 ```
 
-- **Cloudflare** sits in front of everything. It blocks known attacks, limits how fast one visitor can call you, challenges bots, and hides the API server's real address.
+- **Cloudflare** sits in front of everything. It blocks known attacks, limits how fast one visitor can call you, and hides the API server's real address.
 - **Website** runs on Cloudflare Workers (Cloudflare's servers all over the world).
 - **API** (the backend) runs as a Docker container on Render.
 - **Database** is Postgres on Neon.
@@ -46,7 +46,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 | Cloudflare Zero Trust (Access) | $0, up to 50 users. Needs payment details, not charged.                                                                                       | [Zero Trust plans](https://www.cloudflare.com/plans/zero-trust-services/), [setup](https://developers.cloudflare.com/cloudflare-one/setup/) |
 | Cloudflare WAF                 | The "Cloudflare Free Managed Ruleset".                                                                                                        | [Managed rules](https://developers.cloudflare.com/waf/managed-rules/)                                                                       |
 | Cloudflare rate limiting       | 1 rule, counted per IP address over 10 seconds.                                                                                               | [Rate limiting rules](https://developers.cloudflare.com/waf/rate-limiting-rules/)                                                           |
-| Cloudflare Bot Fight Mode      | Free, whole-domain, cannot be switched off for single paths.                                                                                  | [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)                                                        |
+| Cloudflare Bot Fight Mode      | Free, whole-domain, no exceptions for single paths. **Leave it off** (step 8).                                                                | [Bot Fight Mode](https://developers.cloudflare.com/bots/get-started/bot-fight-mode/)                                                        |
 | Cloudflare Transform Rules     | Available on all plans. The number of rules on Free (10) is **unverified**.                                                                   | [Transform Rules](https://developers.cloudflare.com/rules/transform/)                                                                       |
 | Render deploy hooks            | A secret URL that starts a deploy. Whether the free plan includes them is **unverified**.                                                     | [Deploy hooks](https://render.com/docs/deploy-hooks)                                                                                        |
 | GitHub Actions                 | Free for public repositories. Private: $12 of usage a month, which is 2,000 minutes of the standard Linux runner.                             | [Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions)                                               |
@@ -182,10 +182,10 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 
 1. **Managed WAF rules:** **Security** → **Settings**, filter **Web application exploits** (older menu: **Security** → **WAF** → **Managed rules**). Make sure **Cloudflare managed ruleset** (or **Cloudflare Free Managed Ruleset**) is on.
 2. **Rate limiting:** **Security** → **Security rules** → **Create rule** → **Rate limiting rules** (older menu: **Security** → **WAF** → **Rate limiting rules**). Name `API burst`. When **URI Path** **starts with** `/api/`: the free plan does not offer the hostname here, and every address of the API starts with `/api/`. Under **When rate exceeds**: **50** requests, period **10 seconds**. Action **Block**, duration **10 seconds**. The free plan always counts per IP address, so there may be no field for it. Deploy.
-3. **Bot protection:** **Security** → **Settings**, filter **Bot traffic**, turn on **Bot fight mode**. Caveat: it can challenge scripts and mobile apps that call your API, and it cannot be skipped for single paths. If the deploy check (step 12) reports a bot challenge, turn it off again.
+3. **Bot protection:** **Security** → **Settings**, filter **Bot traffic**, leave **Bot fight mode** **off**. It challenges scripts, and the deploy check (step 12) is one: with it on, the check fails on a healthy site. It can also challenge mobile apps that call your API, and it cannot be skipped for single paths. Against crawlers use the rules of [Before you tell anyone the address](#before-you-tell-anyone-the-address-20-minutes).
 4. **HTTPS everywhere:** **SSL/TLS** → **Edge Certificates**: turn on **Always Use HTTPS**, set **Minimum TLS Version** to **1.2**.
 
-**Success:** each setting shows as on/deployed.
+**Success:** Bot fight mode is off, and each other setting shows as on/deployed.
 
 ## Step 9. Connect GitHub to Cloudflare (10 minutes)
 
@@ -262,6 +262,8 @@ RESULT: PASS. Everything is deployed and locked down.
 
 Every `FAIL` line says what to fix. Engineers can run the same check locally with `yarn deploy:check` (it reads the variables through the GitHub CLI).
 
+---
+
 ## Before you tell anyone the address (20 minutes)
 
 Do this as part of the deploy, not later. A **crawler** (or bot) is a program that opens page after page, for a search engine or an AI company. Crawlers arrive on day one, without an invitation: they can find a new site within hours. When a page reads from the API, each page a crawler opens can cost a Worker request, an API answer and a database query. So a site with almost no human visitors can still use up a free plan.
@@ -311,13 +313,46 @@ The website has a `robots.txt` (`apps/web/src/app/robots.ts`), a public file tha
 
 4. **Look again after a day.** The blocked requests are in **Security** → **Analytics** → **Events**, and the numbers of part 1 grow more slowly.
 
-A crawler can lie about its name, and then this rule does not see it. The rate limit and **Bot fight mode** of step 8 are there for those.
+A crawler can lie about its name, and new ones appear all the time. This rule does not see those. The rate limit of step 8 slows down only an address that sends many requests in a few seconds. **Bot fight mode** stays off (step 8).
 
 To allow or block AI crawlers by purpose instead of by name, use **Security** → **Settings** → filter **Bot traffic** → **AI Crawler and Agent access policies** ([docs](https://developers.cloudflare.com/bots/additional-configurations/block-ai-bots/)). It has one choice each for search, agents and training.
 
-**Success:** you know where each number is, the reminders are in your calendar, and you made the rule or wrote down why you do not want one.
+### 4. If the numbers still grow: two stricter rules
 
----
+You do not need these on day one. In an app built from this template, the rule of part 3 was not enough: crawlers that were new or not in the list kept opening pages, and each page was built again and read the database. These two rules look at no name. Each one is a custom rule, made as in part 3, and each has a price.
+
+**A browser check for every page.** Name `Browser check for every page`, action **Managed Challenge**. Cloudflare then checks each visitor before the request reaches your Worker, API or database. Most people pass without a click, and then not again for a while.
+
+```
+(http.host ne "api.yourapp.com" and http.request.uri.path ne "/robots.txt")
+```
+
+`robots.txt` stays open, so that crawlers can read it. The API host is left out, because a program that calls the API cannot pass the check.
+
+What it costs:
+
+- **Search engines and link previews get nothing.** `Googlebot`, `bingbot` and the preview of your link in a chat cannot pass. If the rule stays, your site drops out of the search results.
+- **The website lines of the deploy check (step 12) fail,** because the check is a script. Its API lines still work.
+
+So use it to stop a drain, not as a normal state. Switch it off when the number of part 1 is flat again and you removed the cause, for example with pages that are stored instead of built on each visit.
+
+**The API answers only your website.** Name `API only for our web app`, action **Block**. Every Worker request carries the name of the domain that it belongs to, and Cloudflare compares it ([docs](https://developers.cloudflare.com/ruleset-engine/rules-language/fields/reference/cf.worker.upstream_zone/)). The health addresses stay open for Render and the deploy check.
+
+```
+(http.host eq "api.yourapp.com" and cf.worker.upstream_zone ne "yourapp.com" and not starts_with(http.request.uri.path, "/api/health"))
+```
+
+The Origin secret of step 7 does not do this. It only proves that a request came through your domain at Cloudflare, and anybody can send one that way.
+
+What it costs:
+
+- **Nothing outside your Worker can call the API:** no mobile app, no partner, no script, and also no code of your website that runs in the browser. Use the rule only when all calls come from the server side of your website.
+- **The API docs of step 11 are blocked too,** also for the people you let in.
+- It does not work with the website on Vercel, which is not a Worker of your domain.
+
+_For an engineer:_ a call from the Worker to a host of the same domain normally goes straight to the origin, past all rules, also past the one that adds `X-Origin-Verify`. The API then answers 403. Before your pages call the API on the server, add `compatibilityFlags: ['global_fetch_strictly_public']` to the `defineWorker` part of `apps/web/cloudflare.config.ts` ([docs](https://developers.cloudflare.com/workers/configuration/compatibility-flags/#global-fetch-strictly-public)). The template's own page makes no such call.
+
+**Success:** you know where each number is, the reminders are in your calendar, and you made the rule or wrote down why you do not want one.
 
 ## Day-to-day
 
