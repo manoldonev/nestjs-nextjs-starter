@@ -91,10 +91,10 @@ Pick one:
    A new account can get a guided setup instead of this form, and that setup may pick the Postgres version for you. Choose only Postgres there (no auth, storage, functions or AI gateway), and skip the prompt for an AI agent with **I'll connect it later**. Then check the version: open **SQL Editor** and run `SHOW server_version;`. If it does not start with 18, create a new project with version 18 and delete the first one. The template is tested on 18.
 
 2. Click **Connect**. Turn **Connection pooling off**. Copy the connection string. It starts with `postgresql://neondb_owner:`. Save it as **OWNER connection string**. This user can change the database layout, and only the deploy pipeline uses it.
-3. Create a second, weaker user for the running app. Open **SQL Editor**, paste this, and replace `CHOOSE_A_PASSWORD` with a long random password made of letters, numbers, `-` and `_` only (other symbols break the connection string):
+3. Create a second, weaker user for the running app. Open **SQL Editor**, paste this, and replace `CHOOSE_A_PASSWORD` with a long random password. It is only temporary, and point 4 replaces it:
 
    ```sql
-   CREATE ROLE app_user WITH LOGIN PASSWORD 'CHOOSE_A_PASSWORD';
+   CREATE ROLE app_user WITH LOGIN PASSWORD 'CHOOSE_A_PASSWORD'; -- temporary
    GRANT CONNECT ON DATABASE neondb TO app_user;
    GRANT USAGE ON SCHEMA public TO app_user;
    GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO app_user;
@@ -109,7 +109,8 @@ Pick one:
 
    The template's app writes to the database (it creates notes), so this user may change rows. If your app only reads, give it less: in both places write `GRANT SELECT` instead of `GRANT SELECT, INSERT, UPDATE, DELETE`, and leave out the two statements about `SEQUENCES`.
 
-4. Click **Connect** again, choose role **app_user**, turn **Connection pooling on**, copy the string. If the password shows as `****`, paste your password in its place. Save it as **APP connection string**.
+4. Replace the temporary password. The SQL Editor keeps the text of each query in its **History**, also the password in it, so that one must not stay in use. Open **Postgres database** → **Roles** → the menu of **app_user** → **Reset password** → **Reset**. Neon makes a new password and shows it. Keep it in your password manager ([Neon docs](https://neon.com/docs/manage/roles)).
+5. Click **Connect** again, choose role **app_user**, turn **Connection pooling on**, copy the string. If the password shows as `****`, paste the new password in its place. Save it as **APP connection string**.
 
 **Success:** two connection strings saved; both contain `sslmode=require`. They may end with `&channel_binding=require`, which is fine.
 
@@ -610,6 +611,7 @@ _For an engineer:_ a call from the Worker to a host of the same domain normally 
 - **Changing the database layout:** edit `packages/db/src/schema.ts`, run `yarn db:generate`, commit the new file in `packages/db/migrations`. The deploy applies it.
 - **Pausing deploys:** change the repository variable `DEPLOY_ENABLED` to any value but `true`, such as `false`, or delete it. Merges to `main` and manual runs then change nothing in production; a deploy that is already running still finishes. To resume, set it to exactly `true`, then **Actions** → **Deploy** → **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
 - **A weekly look at drift** (if you did step 13): give the keys to a terminal (item 7) and run `terraform plan` in `infra/cloudflare`. It says "No changes", or it shows what someone changed in the dashboard.
+- **Changing the password of `app_user`:** Neon → **Roles** → the menu of **app_user** → **Reset password**, never in the SQL Editor, because its **History** keeps the text. Then Render → **Environment** → put the new **APP connection string** into `DATABASE_URL` → save (Render redeploys). Open connections stay, but each new one with the old password fails until Render runs with the new string.
 - **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save; then update the value in the Cloudflare `Origin verify` rule. The API refuses traffic for the minute in between. If you did step 13, do not edit the rule in the dashboard; follow [Rotating the Origin secret with Terraform](#rotating-the-origin-secret-with-terraform).
 - **Secrets live only** in Render's Environment page, GitHub's Actions secrets, and Neon. With step 13 also in your password manager, the Keychain (the Origin secret) and the Terraform state in the bucket of the second account. Never paste them into code, issues or chat.
 
