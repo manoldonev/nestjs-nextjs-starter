@@ -28,7 +28,7 @@
     "dev:api": "yarn packages:build && yarn workspace @starter/api dev",
     "dev:web": "yarn workspace @starter/web dev",
     "build": "yarn workspaces foreach -A -t run build",
-    "test": "yarn packages:build && yarn workspaces foreach -A run test",
+    "test": "node --test scripts/should-deploy.test.mjs && yarn packages:build && yarn workspaces foreach -A run test",
     "lint": "yarn packages:build && oxlint",
     "type-check": "yarn packages:build && yarn workspaces foreach -A run type-check",
     "format": "prettier --write .",

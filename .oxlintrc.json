@@ -43,6 +43,18 @@
   },
   "overrides": [
     {
+      // Plain JavaScript, which Node runs before any package is installed. It has
+      // no types, so every value from outside counts as unsafe.
+      "files": ["scripts/**/*.mjs"],
+      "rules": {
+        "typescript/no-unsafe-argument": "off",
+        "typescript/no-unsafe-assignment": "off",
+        "typescript/no-unsafe-call": "off",
+        "typescript/no-unsafe-member-access": "off",
+        "typescript/no-unsafe-return": "off"
+      }
+    },
+    {
       // Needs strictNullChecks, which the API's tsconfig.json turns off.
       "files": ["apps/api/**"],
       "rules": { "typescript/no-useless-default-assignment": "off" }

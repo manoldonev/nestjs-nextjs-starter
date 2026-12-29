@@ -1,11 +1,17 @@
 name: Deploy
 
-# Runs after CI passes on main, or by hand from the Actions tab.
+# The commit that this run deploys. scripts/should-deploy.mjs reads it from here.
+run-name: Deploy ${{ github.sha }}
+
+# Runs by the clock, or by hand from the Actions tab. By hand it always deploys. By
+# the clock it deploys only when CI passed on the newest commit of main and a file
+# that production uses changed (scripts/should-deploy.mjs).
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
-    branches: [main]
+  schedule:
+    # An example: 06:23 and 18:23 UTC. Set your own times and time zone, such as
+    # 'America/New_York'. Not on the full hour: GitHub is busy then and starts late.
+    - cron: '23 6,18 * * *'
+      timezone: 'Etc/UTC'
   workflow_dispatch:
 
 permissions:
@@ -18,17 +24,17 @@ concurrency:
 jobs:
   preflight:
     name: Check deploy secrets
-    # workflow_run's branch filter matches the head branch name, which a fork PR can
-    # also call main. Only main deploys: a push to it here, or a manual run on it.
-    if: >-
-      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
-      (github.event.workflow_run.conclusion == 'success' &&
-       github.event.workflow_run.event == 'push' &&
-       github.event.workflow_run.head_repository.full_name == github.repository)
+    # Only main deploys: the clock runs on the default branch, and a manual run must
+    # be on main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-slim
     timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    # Without the secrets the last step does not run, and then nothing deploys.
     outputs:
-      ready: ${{ steps.check.outputs.ready }}
+      ready: ${{ steps.decide.outputs.ready }}
     steps:
       - id: check
         env:
@@ -62,6 +68,20 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
+      # The whole history, to compare with the commit that was deployed before.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.check.outputs.ready == 'true'
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Is there something to deploy?
+        id: decide
+        if: steps.check.outputs.ready == 'true'
+        run: node scripts/should-deploy.mjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+
   # Render builds the image again, after the migration. So it is built here first,
   # in a job without a secret, and a broken one stops everything below.
   image:
@@ -73,7 +93,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - run: docker build --file apps/api/Dockerfile .
@@ -88,7 +108,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       # Node 26 no longer includes corepack.
@@ -114,7 +134,7 @@ jobs:
       - name: Trigger the Render deploy hook
         env:
           RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-          DEPLOY_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+          DEPLOY_SHA: ${{ github.sha }}
         run: |
           if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
             echo "::notice::RENDER_DEPLOY_HOOK_URL is not set; Render's own auto-deploy is expected to pick up this commit."
@@ -132,7 +152,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       # Node 26 no longer includes corepack.

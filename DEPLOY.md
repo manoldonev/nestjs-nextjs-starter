@@ -13,7 +13,7 @@ visitor ──► Cloudflare ──► yourapp.com        website (Cloudflare Wo
 - **Website** runs on Cloudflare Workers (Cloudflare's servers all over the world).
 - **API** (the backend) runs as a Docker container on Render.
 - **Database** is Postgres on Neon.
-- **GitHub Actions** deploys everything each time code lands on `main` and passes checks, while deployments are on (step 10).
+- **GitHub Actions** deploys what landed on `main` and passed the checks, at set times or when you start it by hand, while deployments are on (step 10).
 
 ## Words used here
 
@@ -149,7 +149,7 @@ On the **Secrets** tab click **New repository secret**:
 
 **If this fails:** open **Logs**. `Validation failed: …` names the setting that is missing or wrong; fix it under **Environment** and click **Manual Deploy**.
 
-If there is no **Deploy Hook** section on your plan, skip item 6 and instead set **Settings** → **Auto-Deploy** to **After CI Checks Pass**. Leave `RENDER_DEPLOY_HOOK_URL` out of step 9. Render then deploys on its own; the trade-off is that it may start before the migrations job finishes. This way also does not obey the deployment switch of step 10: Render deploys while deployments are off.
+If there is no **Deploy Hook** section on your plan, skip item 6 and instead set **Settings** → **Auto-Deploy** to **After CI Checks Pass**. Leave `RENDER_DEPLOY_HOOK_URL` out of step 9. Render then deploys on its own, after each merge. The migrations run only when the Deploy workflow runs (step 10), so an API that needs a new migration would be live before its database is ready. For a merge with a new migration, therefore: set **Auto-Deploy** to **Off**, merge, wait until CI is green on `main`, and start a deploy by hand (step 10). When **Apply database migrations** is green, open the service in Render and press **Manual Deploy** → **Deploy latest commit**. Then set **Auto-Deploy** back. This way also does not obey the deployment switch of step 10: Render deploys while deployments are off.
 
 ## Step 6. Put the API behind Cloudflare (20 minutes)
 
@@ -229,7 +229,15 @@ Nothing is deployed yet: deployments stay off until you switch them on in step 1
 2. GitHub → **Actions** → **Deploy** → **Run workflow** → **Run workflow**.
 3. Watch the jobs: **Build the API image**, then **Apply database migrations**, then **Deploy API to Render** and **Deploy web to Cloudflare Workers**.
 
-From now on this runs by itself after every change that lands on `main` and passes CI, while the switch is on. **Nobody is asked first:** it changes the production database, then deploys the API and the website. Your review before the merge is the approval. Undoing a merge does not undo its database change. To stop deploys for a while, see [Pausing deploys](#day-to-day).
+From now on this runs by itself at set times, while the switch is on. The template's times, 06:23 and 18:23 UTC, are only an example. **Set your own:** change `cron` and `timezone` in `.github/workflows/deploy.yml` ([how to write them](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)).
+
+- **What a run by the clock deploys:** everything merged since the last deploy, together. It deploys nothing when CI has not passed on the newest commit of `main`, or when only documents, tests or scripts changed. The run's **Summary** page then says why.
+- **Why not after each merge:** fewer deploys mean that stored pages and answers live longer, and that the free allowances last. The reasons and the price: [ADR-003](./docs/adr/0003-deploys-at-set-times.md).
+- **What it costs you:** a merge is not live at once. GitHub can also start a run late, or drop it, when it is busy. In a public repository it turns the schedule off after 60 days without activity; switch it on again under **Actions** → **Deploy**.
+- **To deploy now,** for example an urgent fix: wait until CI is green on `main`, then **Actions** → **Deploy** → **Run workflow**. A run by hand always deploys everything and does not check CI. Do the same after you change a secret or a variable, because the clock looks only at files.
+- **After a red run by the clock:** GitHub notifies the person who last changed the `cron` line. The next run tries again.
+
+**Nobody is asked first:** it changes the production database, then deploys the API and the website. Your review before the merge is the approval. Undoing a merge does not undo its database change. To stop deploys for a while, see [Pausing deploys](#day-to-day).
 
 GitHub can ask a person to approve each deploy ("required reviewers"), but on the Free, Pro and Team plans only in public repositories ([GitHub docs](https://docs.github.com/en/actions/reference/workflows-and-actions/deployments-and-environments)), and the template does not set it up.
 
@@ -607,8 +615,8 @@ _For an engineer:_ a call from the Worker to a host of the same domain normally 
 ## Day-to-day
 
 - **The first visit after a quiet period is slow** (about a minute): Render's free plan sleeps after 15 idle minutes. This is expected. If your pages read from the API, [storing them](#optional-stored-pages) lets a stored page skip that wait.
-- **Changing the database layout:** edit `packages/db/src/schema.ts`, run `yarn db:generate`, commit the new file in `packages/db/migrations`. The deploy applies it.
-- **Pausing deploys:** change the repository variable `DEPLOY_ENABLED` to any value but `true`, such as `false`, or delete it. Merges to `main` and manual runs then change nothing in production; a deploy that is already running still finishes. To resume, set it to exactly `true`, then **Actions** → **Deploy** → **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
+- **Changing the database layout:** edit `packages/db/src/schema.ts`, run `yarn db:generate`, commit the new file in `packages/db/migrations`. The next deploy applies it. The old API still runs for a moment after that, so the change must fit the old code too. To watch it, start the deploy by hand.
+- **Pausing deploys:** change the repository variable `DEPLOY_ENABLED` to any value but `true`, such as `false`, or delete it. Runs by the clock and manual runs then change nothing in production; a deploy that is already running still finishes. To resume, set it to exactly `true`, then **Actions** → **Deploy** → **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
 - **A weekly look at drift** (if you did step 13): give the keys to a terminal (item 7) and run `terraform plan` in `infra/cloudflare`. It says "No changes", or it shows what someone changed in the dashboard.
 - **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save; then update the value in the Cloudflare `Origin verify` rule. The API refuses traffic for the minute in between. If you did step 13, do not edit the rule in the dashboard; follow [Rotating the Origin secret with Terraform](#rotating-the-origin-secret-with-terraform).
 - **Secrets live only** in Render's Environment page, GitHub's Actions secrets, and Neon. With step 13 also in your password manager, the Keychain (the Origin secret) and the Terraform state in the bucket of the second account. Never paste them into code, issues or chat.
@@ -712,6 +720,6 @@ Use this only if the Cloudflare website deploy (step 10) keeps failing. The webs
 
 1. Sign up at [vercel.com](https://vercel.com) with GitHub. **Add New** → **Project** → import the repo. **Root Directory**: `apps/web`. Add two environment variables: `NEXT_PUBLIC_API_URL` = `https://api.yourapp.com/api` and `WEB_DOMAIN` = `yourapp.com`. **Deploy**.
 2. Vercel project → **Settings** → **Domains** → add `yourapp.com` and follow its DNS instructions in Cloudflare (keep that record **DNS only**).
-3. GitHub → **Settings** → **Secrets and variables** → **Actions** → **Variables**: add `WEB_HOST` = `vercel`. The deploy workflow then skips the Cloudflare website job; Vercel deploys on each push by itself. It does not obey the deployment switch of step 10.
+3. GitHub → **Settings** → **Secrets and variables** → **Actions** → **Variables**: add `WEB_HOST` = `vercel`. The deploy workflow then skips the Cloudflare website job; Vercel deploys on each push by itself. It does not obey the deployment switch or the times of step 10, so a new website can be live before the API that it needs.
 
 Vercel's Hobby plan terms (including whether commercial use is allowed) are **unverified** here; read [vercel.com/pricing](https://vercel.com/pricing) before relying on it.

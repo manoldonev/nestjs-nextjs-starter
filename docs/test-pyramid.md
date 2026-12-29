@@ -41,6 +41,10 @@ There are no web specs yet. `yarn type-check`, `yarn build` and `build:vinext` p
 - **Browser.** Only what a browser alone shows goes to a browser spec: layout and overflow at a width, computed styles, focus and keyboard, clicks and the history, print, the requests after a click.
 - **Workers build.** Only what can differ between `next start` and the Workers build goes to a spec that runs both.
 
+### Scripts
+
+A script that decides something has a `*.test.mjs` beside it, for `node --test`. `scripts/should-deploy.test.mjs` owns the rules of when a deploy starts. `yarn test` runs it.
+
 ### The live site
 
 | Layer     | Files                                                                  | Owns                                                                    |

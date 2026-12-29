@@ -142,7 +142,7 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 
 ### Deployments
 
-- **The switch.** The Deploy workflow builds, migrates and ships only while the repository variable `DEPLOY_ENABLED` is exactly `true`. This holds for pushes and for manual runs. Render with "After CI Checks Pass" and Vercel deploy by themselves and do not read it.
+- **The switch.** The Deploy workflow builds, migrates and ships only while the repository variable `DEPLOY_ENABLED` is exactly `true`. This holds for runs by the clock and for manual runs. A run by the clock also needs a green CI run for a push of the commit; a manual run does not. Render with "After CI Checks Pass" and Vercel deploy by themselves and do not read it.
 - **The API image.** The Deploy workflow builds it before the migration, in a job without a secret. A broken image stops the deploy before the database changes.
 - **No shared cache.** No Deploy job with secrets restores an Actions cache or an artifact of a CI run.
 
