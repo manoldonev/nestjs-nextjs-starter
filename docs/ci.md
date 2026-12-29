@@ -61,7 +61,7 @@ Sources: [runner prices](https://docs.github.com/en/billing/reference/actions-ru
 | Merge, the same files passed already | 2 min slim, $0.004                    |
 | Merge, everything runs again         | 2 to 3 min + 2 min slim, up to $0.022 |
 
-These are estimates: the job times of real runs in the public template, rounded up and multiplied by the private price. Public runners have 4 cores and private ones 2, so expect more minutes, and more again as your app grows. The jobs that deploy come on top.
+These are estimates: the job times of real runs in the public template, rounded up and multiplied by the private price. Public runners have 4 cores and private ones 2, so expect more minutes, and more again as your app grows. The jobs that deploy come on top. The Deploy workflow starts [twice a day](adr/0003-deploys-at-set-times.md), and a start with nothing to deploy is one small job: about $0.004 a day.
 
 ---
 
@@ -69,7 +69,7 @@ These are estimates: the job times of real runs in the public template, rounded 
 
 - **A draft pull request runs no CI.** Mark it ready when it is done. Each later push runs everything again.
 - **One job, not four.** Checkout, setup and install run once, and only one job rounds up.
-- **`main` does not repeat a run.** When a pull request passes, its run leaves an artifact named after the git tree. A push to `main` with the same tree skips the checks, and Deploy starts as usual. In any doubt (another change was merged after the run, the pull request came from a fork, the artifact is older than 3 days, the lookup fails) everything runs.
+- **`main` does not repeat a run.** When a pull request passes, its run leaves an artifact named after the git tree. A push to `main` with the same tree skips the checks, and its run still counts as green for Deploy. In any doubt (another change was merged after the run, the pull request came from a fork, the artifact is older than 3 days, the lookup fails) everything runs.
 - **A pull request is tested on the `main` of now.** GitHub can keep an old merge commit when `main` moves on. The run merges the branch into the current `main` itself, so `main` has nothing to repeat after the merge. A new conflict fails in the first minute. When GitHub sees the conflict itself, it starts no run. If `ci.yml` changed on `main` after the run was made, `main` runs everything again, because the old run did not have the new checks.
 - **Types are checked once.** `yarn type-check` checks the specs too, so jest compiles them without a second check (`tsconfig.spec.json`). `yarn test` alone does not find type errors.
 - **Every run of the checks builds the API image**, because a skipped run on `main` relies on it. The layers are cached between pushes to the same pull request.
@@ -94,9 +94,9 @@ Public and private repositories run the same CI. A switch would need setup, and 
 2. Use `ubuntu-slim` when the job needs no Docker and little work.
 3. Set `timeout-minutes` on every job. The default is 6 hours.
 4. Skip drafts, and set `concurrency` with `cancel-in-progress` for pull requests. Never cancel a deploy.
-5. Avoid schedules. If you need one, make it weekly or slower.
+5. Avoid schedules. If you need one, make it weekly or slower. Deploy is the exception: its schedule replaces a deploy for each merge.
 6. Keep the safe default: when a rule cannot tell what changed, everything runs.
-7. Renaming `CI` or `ci.yml` breaks Deploy and the check for a repeated run. Change them together.
+7. Renaming `ci.yml` breaks Deploy and the check for a repeated run. Change them together.
 
 ---
 

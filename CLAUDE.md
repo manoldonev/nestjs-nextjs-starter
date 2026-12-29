@@ -40,7 +40,7 @@ The baseline is part of the product; keep it intact:
 - helmet sets a strict CSP (`default-src 'none'`); Swagger, when enabled, gets its own policy on `/api/docs` only. CORS origins come from `CORS_ORIGINS`, never `*` in production.
 - Every input is validated; unknown fields are rejected.
 - Secrets live only in the providers' secret stores and GitHub secrets, never in code, logs or chat.
-- The deploy workflow runs only for pushes to this repository's `main`. Every GitHub Action is pinned to a commit SHA.
+- The deploy workflow runs only on `main`: by the clock after a green CI, or by hand. Every GitHub Action is pinned to a commit SHA.
 
 Details: [docs/security.md](docs/security.md).
 
