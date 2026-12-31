@@ -512,14 +512,16 @@ The value lives in three places: the Keychain, Render and Cloudflare. Change the
    export TF_VAR_origin_verify_secret="$(security find-generic-password -a "$USER" -s yourapp-origin-verify -w)"
    ```
 
-4. Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` → paste the same value → save.
-5. At once, change the rule in Cloudflare. The plan shows one change, the header rule. Type `yes`:
+4. Prepare the change in Cloudflare. The plan shows one change, the header rule. Do not answer its question yet:
 
    ```bash
    terraform apply
    ```
 
-The API refuses traffic until both sides have the new value. **Success:** `https://api.yourapp.com/api/health` shows `"database":"up"` again.
+5. Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` → paste the same value → save. Wait until the new deploy shows **Live**. Until then the old version of the API answers, and it expects the old value.
+6. At once, answer `yes` in the terminal.
+
+Between steps 5 and 6 the API refuses traffic. **Success:** `https://api.yourapp.com/api/health` shows `"database":"up"` again.
 
 ---
 
@@ -620,7 +622,7 @@ _For an engineer:_ a call from the Worker to a host of the same domain normally 
 - **Pausing deploys:** change the repository variable `DEPLOY_ENABLED` to any value but `true`, such as `false`, or delete it. Runs by the clock and manual runs then change nothing in production; a deploy that is already running still finishes. To resume, set it to exactly `true`, then **Actions** → **Deploy** → **Run workflow**: it deploys the newest `main`, with every database change merged in the meantime. A provider that deploys on its own (Render with **Auto-Deploy** on, or Vercel) is not paused by this; pause it there.
 - **A weekly look at drift** (if you did step 13): give the keys to a terminal (item 7) and run `terraform plan` in `infra/cloudflare`. It says "No changes", or it shows what someone changed in the dashboard.
 - **Changing the password of `app_user`:** Neon → **Roles** → the menu of **app_user** → **Reset password**, never in the SQL Editor, because its **History** keeps the text. Then Render → **Environment** → put the new **APP connection string** into `DATABASE_URL` → save (Render redeploys). Open connections stay, but each new one with the old password fails until Render runs with the new string.
-- **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save; then update the value in the Cloudflare `Origin verify` rule. The API refuses traffic for the minute in between. If you did step 13, do not edit the rule in the dashboard; follow [Rotating the Origin secret with Terraform](#rotating-the-origin-secret-with-terraform).
+- **Rotating the Origin secret:** Render → **Environment** → edit `ORIGIN_VERIFY_SECRET` (at least 32 characters) → save, and wait until the new deploy shows **Live**. Until then the old version of the API answers, and it expects the old value. Then, at once, update the value in the Cloudflare `Origin verify` rule. Between the two the API refuses traffic. If you did step 13, do not edit the rule in the dashboard; follow [Rotating the Origin secret with Terraform](#rotating-the-origin-secret-with-terraform).
 - **Secrets live only** in Render's Environment page, GitHub's Actions secrets, and Neon. With step 13 also in your password manager, the Keychain (the Origin secret) and the Terraform state in the bucket of the second account. Never paste them into code, issues or chat.
 
 ## Optional: stored pages
