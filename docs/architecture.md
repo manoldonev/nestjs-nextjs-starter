@@ -107,7 +107,7 @@ nestjs-nextjs-starter/
 
 ## The Way of a Deploy
 
-The two pictures are in [DEPLOY.md](../DEPLOY.md): [what runs](../DEPLOY.md#what-you-end-up-with) and [the way of each merge](../DEPLOY.md#step-10-first-deploy-15-minutes). The parts:
+[DEPLOY.md](../DEPLOY.md#what-you-end-up-with) has a picture of what runs. The parts of a deploy:
 
 | Part                                                       | What it does                                                                                                  |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |

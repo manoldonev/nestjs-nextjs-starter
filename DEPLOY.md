@@ -4,14 +4,7 @@ One recommended path, written so you can follow it without being an engineer. Pl
 
 ## What you end up with
 
-```mermaid
-flowchart TD
-  visitor([Visitor]) -->|yourapp.com| web[Website on Vercel]
-  visitor -->|api.yourapp.com| edge[Cloudflare]
-  web -.->|"api.yourapp.com, when a page reads the API on the server"| edge
-  edge --> api[API on Render]
-  api --> db[(Database on Neon)]
-```
+![The browser gets the page from the website on Vercel, and calls the API on Render through Cloudflare. The API reads the database on Neon. A call that goes past Cloudflare is refused.](docs/running-system.svg)
 
 - **Website** runs on Vercel. The firewall of Vercel challenges bots and limits how fast one visitor can call you.
 - **Cloudflare** holds your domain and sits in front of the API. It blocks known attacks, limits how fast one visitor can call you, and hides the API server's real address.
@@ -274,31 +267,6 @@ Menu names move around; search the dashboard for the bold names if you cannot fi
 3. **Start the first one.** A variable starts nothing. GitHub → **Actions** → **CI** → the newest run on `main` → **Re-run all jobs**. Do this each time you switch deployments on. GitHub allows it for 30 days after the first run. When the newest run is older, merge a change.
 4. Watch the jobs under **Deploy**: **Build the API image**, then **Apply database migrations**, then **Deploy API to Render**, then **The website may go live**. The API job waits until Render says that the new version runs, usually one to two minutes.
 5. **Let Vercel wait for GitHub.** Vercel → the project → **Settings** → **Build and Deployment** → **Deployment Checks** → **Add Checks** → **GitHub**. Search for `Deploy / The website may go live` and select it, for **Production**. If the list does not have it yet, item 4 must run first. Without this check Vercel shows a new website before the API is ready, and also after a red deploy ([docs](https://vercel.com/docs/deployment-checks)).
-
-This is the way of each merge:
-
-```mermaid
-flowchart TD
-  merge([You merge into main]) --> ci
-  merge --> build
-
-  subgraph github [GitHub Actions]
-    ci[CI: all checks] -->|green, and DEPLOY_ENABLED is true| image[Build the API image *]
-    image --> migrate[Apply database migrations]
-    migrate --> api[Deploy API to Render *]
-    api --> go[The website may go live]
-  end
-
-  subgraph vercel [Vercel]
-    build[Build the website] --> wait[The new version waits]
-  end
-
-  go -->|green| live([The new version gets yourapp.com])
-  wait --> live
-  go -->|red, or it did not run| old([The old version stays])
-```
-
-\* Only when the API changed.
 
 From now on this runs by itself after each merge, but only while the switch is on. First CI must be green. The migration job runs each time, and changes nothing when the database is up to date. The API ships only when its files changed, else GitHub shows its two jobs as skipped. The first job asks the live API which commit it runs, and compares the files. When the API does not answer, it ships. Two merges close together go one after the other.
 
