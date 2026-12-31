@@ -46,7 +46,19 @@ Details: [docs/security.md](docs/security.md).
 
 ## Deploying
 
-[DEPLOY.md](DEPLOY.md) is the step-by-step path (web on Vercel, API on Render behind Cloudflare, Postgres on Neon, all on free plans). `scripts/deploy-check.sh` checks a live deployment. Decisions: [docs/adr/](docs/adr/). Architecture: [docs/architecture.md](docs/architecture.md).
+Web on Vercel, API on Render behind Cloudflare, Postgres on Neon, all on free plans. `scripts/deploy-check.sh` checks a live deployment.
+
+## Documents
+
+They are written for agents first. Each index is short and names the one file or section to read for a task. Read the index, then only that.
+
+- [DEPLOY.md](DEPLOY.md): setup step by step, a deploy, going back, limits, Terraform, daily work
+- [docs/architecture.md](docs/architecture.md): how it is built
+- [docs/security.md](docs/security.md): rules for each change, protections
+- [docs/ci.md](docs/ci.md): what CI costs, rules for workflows
+- [docs/adr/](docs/adr/): decisions
+
+A change of a document keeps this: one place for each fact, exact paths and commands, a file under 15 KB, and a new file gets its row in the index.
 
 ## Environment
 

@@ -1,7 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 // Served as /robots.txt. It asks crawlers; it does not stop one that ignores
-// it. DEPLOY.md ("Before you tell anyone the address") has the rule that does.
+// it. docs/deploy/website.md ("Decide about crawlers") has the rule that does.
 //
 // Exclude every address that shows the same page again. A list that can be
 // sorted or filtered with a query string (?sort=name&page=2) is endless for a

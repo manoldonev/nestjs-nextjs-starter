@@ -1,8 +1,19 @@
 # CI and what it costs
 
+Read this before you add or change a workflow, and when you set up a new repository.
+
 GitHub Actions is free for a public repository. In a **private** one the free amount is limited, and a busy week can use it up. Then checks and deploys stop, or GitHub charges your card. So the workflows here spend little by default, and you set a budget once.
 
----
+| To do or to know                                                      | Read                                                                    |
+| --------------------------------------------------------------------- | ----------------------------------------------------------------------- |
+| Add, change or rename a workflow or a job                             | [Rules for a new workflow](#rules-for-a-new-workflow)                   |
+| Stop GitHub from charging more than you want                          | [Set a budget](#set-a-budget)                                           |
+| Dependabot alerts and security updates                                | [Turn on security updates](#turn-on-security-updates)                   |
+| Price of a minute, free minutes                                       | [Prices](#prices-checked-2026-12-22)                                    |
+| Cost of a push, a merge or a deploy                                   | [What a run of this template costs](#what-a-run-of-this-template-costs) |
+| Why a run was skipped, why `main` repeats or skips the checks, drafts | [How the workflows save](#how-the-workflows-save)                       |
+| What a green check does not prove                                     | [What CI does not catch](#what-ci-does-not-catch)                       |
+| Red deploy, the jobs of a deploy                                      | [release.md](deploy/release.md#step-10-first-deploy-15-minutes)         |
 
 ## Set a budget
 
@@ -21,8 +32,6 @@ Without a payment method GitHub charges nothing: Actions stop when the free amou
 
 Source: [Setting up budgets](https://docs.github.com/en/billing/how-tos/set-up-budgets).
 
----
-
 ## Turn on security updates
 
 For every repository, private or public. It takes 1 minute. The template asks Dependabot for normal updates once a month. A fix for a vulnerable **npm** package comes at once only when these settings are on:
@@ -38,8 +47,6 @@ The fixes come together in one pull request, because `.github/dependabot.yml` gr
 This does not cover the GitHub Actions, which are pinned by commit SHA, or the Docker base image. GitHub sends no security updates for them, so they move only with the monthly update. If you hear of a problem in one of them, update it yourself.
 
 Sources: [Configuring Dependabot security updates](https://docs.github.com/en/code-security/dependabot/dependabot-security-updates/configuring-dependabot-security-updates), [Dependabot alerts](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-alerts), [supported ecosystems](https://docs.github.com/en/code-security/dependabot/ecosystems-supported-by-dependabot/supported-ecosystems-and-repositories).
-
----
 
 ## Prices (checked 2026-12-22)
 
@@ -63,8 +70,6 @@ Sources: [runner prices](https://docs.github.com/en/billing/reference/actions-ru
 
 These are estimates: the job times of real runs in the public template, rounded up and multiplied by the private price. Public runners have 4 cores and private ones 2, so expect more minutes, and more again as your app grows. The jobs that deploy come on top, while deployments are on: about 7 minutes for a merge that changes the API, and about 2 minutes plus 2 small jobs for another. Vercel builds the website on its own machines and costs no Actions minutes.
 
----
-
 ## How the workflows save
 
 - **A draft pull request runs no CI.** Mark it ready when it is done. Each later push runs everything again.
@@ -78,15 +83,11 @@ These are estimates: the job times of real runs in the public template, rounded 
 
 Public and private repositories run the same CI. A switch would need setup, and the private path would then never be tested in the template. Only CodeQL differs, because it needs a paid add-on in a private repository: it starts in a public one and turns itself on if you publish yours. Until then only its weekly schedule starts one small job, about $0.002.
 
----
-
 ## What CI does not catch
 
 - **Anything in a draft.** Run `yarn format:check`, `yarn lint`, `yarn type-check`, `yarn test` and `yarn build` yourself. The secret scan does not run either: a secret that was pushed, even to a draft, is exposed, so replace it.
 - **A secret that is in the history but no longer in the files.** The skip on `main` compares files, and the secret scan reads commits: a secret pushed straight to `main` in one commit and removed in the next is not scanned if the final files passed before. The next full run finds it.
 - **A new outside problem on `main`** (a package or base image that changed after the pull request passed), when the run is not repeated.
-
----
 
 ## Rules for a new workflow
 
@@ -97,7 +98,3 @@ Public and private repositories run the same CI. A switch would need setup, and 
 5. Avoid schedules. If you need one, make it weekly or slower.
 6. Keep the safe default: when a rule cannot tell what changed, everything runs.
 7. Renaming `ci.yml` breaks the check for a repeated run. Renaming its job `deploy`, or the last job of `deploy.yml`, breaks the check that Vercel waits for: change the setting in Vercel, or `infra/vercel/checks.tf`, with it.
-
----
-
-**Last Updated:** 2026-12-31

@@ -31,7 +31,7 @@
 - The website is no longer behind Cloudflare. Its protection is Vercel's firewall, a second set of rules to know.
 - When Vercel is down, or pauses the account, the website is down.
 - A merge changes production without another question. Several merges close together wait for each other.
-- When GitHub Actions stands still, nothing goes live by itself. [DEPLOY.md](../../DEPLOY.md#an-urgent-fix-without-github-actions) has the way by hand.
+- When GitHub Actions stands still, nothing goes live by itself. [DEPLOY.md](../deploy/release.md#an-urgent-fix-without-github-actions) has the way by hand.
 - Vercel lets a version go live after a skipped check. So the last job always runs, and a test holds this.
 - The old API runs after the migration until the new one is up. So each migration must fit the old code. The API deploys before the website, so a change of an answer only adds fields.
 
