@@ -85,7 +85,7 @@ GitHub Actions can stand still, for example when its budget is used up. Then not
    printf 'Paste the OWNER connection string and press Enter: '; read -rs DATABASE_URL; echo; export DATABASE_URL; NODE_ENV=production yarn db:migrate; unset DATABASE_URL
    ```
 
-2. **The API** (`apps/api` or `packages/db`). Render → your service → **Manual Deploy** → **Deploy latest commit**. Wait until it shows **Live**.
+2. **The API** (`apps/api`, `packages/db` or another package that the API uses). Render → your service → **Manual Deploy** → **Deploy latest commit**. Wait until it shows **Live**.
 3. **The website**, also after a change of only the API. Vercel builds each merge without GitHub Actions. Vercel → the project → **Deployments** → the newest version of `main` → **Force Promote**. The dialog names the check that you pass over. When you use **Redeploy** instead, Vercel can ask for a code that it sends by email.
 
 No check of CI has run, so look at the site and run `yarn deploy:check` afterwards. The next green merge goes live by itself again.

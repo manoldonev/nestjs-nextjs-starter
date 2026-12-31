@@ -113,7 +113,7 @@ The commands are for macOS. On another system install Terraform [as HashiCorp de
 
 11. **Read the plan.** Run `terraform plan`.
 
-    _Good:_ "8 to import, 0 to add, 1 to change, 0 to destroy", or 7 to import without custom rules. The one change is the header rule, with the words "The value is unchanged".
+    _Good:_ "8 to import, 0 to add, 1 to change, 0 to destroy", or 7 to import without custom rules. The one change is the header rule, with the words "The value is unchanged": Terraform only notes that the value is secret.
 
     _Stop when_ you see one of these:
 

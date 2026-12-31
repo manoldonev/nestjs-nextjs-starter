@@ -124,8 +124,12 @@ When you need to share code between apps, create packages in `packages/`.
 2. Copy `packages/db/package.json` to `packages/core/package.json`. Name it `@starter/core`. Keep `private`, `main`, `types`, `exports` (all three point to `./dist`) and the scripts `build`, `type-check` and `test`. Remove the scripts of the database and the dependencies that `core` does not use.
 3. Copy the three `tsconfig` files of `packages/db`. Remove `drizzle.config.ts`, `src/migrate.ts` and `src/seed.ts` from their lists.
 4. Add `"@starter/core": "workspace:^"` to the `dependencies` of each app that uses it, and run `yarn install`.
-5. Build it before the apps start: add it to `packages:build` in the root `package.json`. When the API uses it, do in `apps/api/Dockerfile` for it what each line with `packages/db` or `@starter/db` does.
-6. Import it: `import { MyType } from '@starter/core';`
+5. Build it before the apps. `dist` is not in git, so each place that builds an app must build the package first:
+   - Local work and CI: add it to `packages:build` in the root `package.json`. `dev:web` does not run that script, so put `yarn packages:build && ` before it when the web app uses the package.
+   - The API uses it: do in `apps/api/Dockerfile` for it what each line with `packages/db` or `@starter/db` does.
+   - The web app uses it: put `yarn workspace @starter/core build && ` before `yarn build` in the `buildCommand` of `apps/web/vercel.json`. CI does not show it when this is missing: only the build at Vercel fails, and the website stays on the old version.
+6. A deploy needs no change: `scripts/what-ships.mjs` ships the API and the website for every package.
+7. Import it: `import { MyType } from '@starter/core';`
 
 ### Common Package Types
 
@@ -215,11 +219,15 @@ services:
 ```typescript
 @Injectable()
 export class MlService {
-  private readonly baseUrl =
-    process.env.ML_SERVICE_URL || 'http://localhost:8001';
+  // mlServiceUrl is a new getter in apps/api/src/config/app.config.loader.ts:
+  // getEnvVar('ML_SERVICE_URL', 'http://localhost:8001'). Add the variable to
+  // envValidation.ts and .env.template too.
+  constructor(
+    @Inject(AppConfigServiceKey) private readonly config: AppConfigService
+  ) {}
 
   async predict(features: number[]): Promise<number> {
-    const response = await fetch(`${this.baseUrl}/predict`, {
+    const response = await fetch(`${this.config.mlServiceUrl}/predict`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ features }),
