@@ -109,7 +109,7 @@ test('fails on a challenge and names the firewall', () => {
     answer(403, ['X-Vercel-Mitigated: challenge'], '<!DOCTYPE html>')
   );
   assert.equal(status, 1);
-  assert.match(stdout, /FAIL .*infra\/vercel\/firewall\.tf/);
+  assert.match(stdout, /FAIL .*stopped by the firewall of Vercel/);
 });
 
 // The commit is right, so only the server is wrong: the domain leads elsewhere.
