@@ -1,52 +1,32 @@
 # System Overview
 
-**Source of Truth for:** System architecture, data flow, service boundaries
-**Last Updated:** 2026-12-31
-**Related:** [ADR-001](adr/0001-tech-stack.md), [ADR-002](adr/0002-postgres-and-deployment.md), [ADR-004](adr/0004-website-on-vercel.md)
+Read this when you need to know which part does what, where code belongs, or how to add a package or a service. If the architecture changes, update it here only.
 
-> If updating system architecture, update HERE ONLY.
-
----
+| To do or to know                                             | Read                                                                                                                                                                                                                             |
+| ------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| What runs, on which port; Redis, Postgres                    | [Architecture](#architecture)                                                                                                                                                                                                    |
+| In which folder something is, or belongs                     | [Monorepo Structure](#monorepo-structure)                                                                                                                                                                                        |
+| How a request travels, `NEXT_PUBLIC_API_URL`, `CORS_ORIGINS` | [Request Flow](#request-flow)                                                                                                                                                                                                    |
+| Base URL, Swagger, health check                              | [API Design](#api-design)                                                                                                                                                                                                        |
+| Which script or job does what in a deploy                    | [The Way of a Deploy](#the-way-of-a-deploy)                                                                                                                                                                                      |
+| How to deploy, step by step                                  | [DEPLOY.md](../DEPLOY.md)                                                                                                                                                                                                        |
+| Share code between the API and the web app, `packages/`      | [Adding Shared Packages](#adding-shared-packages)                                                                                                                                                                                |
+| Add Python, Rust or heavy computation, `services/`           | [Adding External Services](#adding-external-services)                                                                                                                                                                            |
+| Why it is built so                                           | [Key Design Decisions](#key-design-decisions), [ADR-001](adr/0001-tech-stack.md) (stack), [ADR-002](adr/0002-postgres-and-deployment.md) (Postgres and deployment), [ADR-004](adr/0004-website-on-vercel.md) (website on Vercel) |
+| Security rules and protections                               | [security.md](security.md)                                                                                                                                                                                                       |
 
 ## Architecture
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                         Client                              │
-│                    (Browser/Mobile)                         │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    Next.js Frontend                         │
-│                      (Port 3001)                            │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │ Server       │  │ Client       │  │ Security     │      │
-│  │ Components   │  │ Components   │  │ headers/CSP  │      │
-│  └──────────────┘  └──────────────┘  └──────────────┘      │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                    NestJS Backend                           │
-│                      (Port 3000)                            │
-│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐      │
-│  │ Controllers  │  │ Services     │  │ Config       │      │
-│  │ (HTTP)       │  │ (Business)   │  │ (Env)        │      │
-│  └──────────────┘  └──────────────┘  └──────────────┘      │
-└─────────────────────────────────────────────────────────────┘
-                              │
-                              ▼
-┌─────────────────────────────────────────────────────────────┐
-│                     Infrastructure                          │
-│  ┌──────────────┐  ┌──────────────┐                        │
-│  │ Redis        │  │ Postgres     │                        │
-│  │ (Optional)   │  │ (Drizzle)    │                        │
-│  └──────────────┘  └──────────────┘                        │
-└─────────────────────────────────────────────────────────────┘
+Browser
+   │
+   ├── Next.js web app (port 3001): pages, security headers and CSP
+   │
+   └── NestJS API (port 3000): controllers (HTTP), services (business), config (env)
+          │
+          ▼
+       Postgres (Drizzle), Redis (optional)
 ```
-
----
 
 ## Monorepo Structure
 
@@ -82,15 +62,12 @@ nestjs-nextjs-starter/
 └── package.json            # Root workspace config
 ```
 
----
-
 ## Data Flow
 
 ### Request Flow
 
 1. Client makes request to Next.js (port 3001)
-2. Next.js renders the page; the browser calls the NestJS API directly
-   (`NEXT_PUBLIC_API_URL`, allowed by the API's `CORS_ORIGINS`)
+2. Next.js renders the page; the browser calls the NestJS API directly (`NEXT_PUBLIC_API_URL`, allowed by the API's `CORS_ORIGINS`)
 3. NestJS processes request through:
    - Controller (HTTP handling, validation)
    - Service (business logic)
@@ -103,11 +80,9 @@ nestjs-nextjs-starter/
 - **Documentation:** `/api/docs` (Swagger)
 - **Health Check:** `/api/health` (liveness + database ping, 503 when the database is down); `/api/health/live` (liveness only)
 
----
-
 ## The Way of a Deploy
 
-[DEPLOY.md](../DEPLOY.md#what-you-end-up-with) has a picture of what runs. The parts of a deploy:
+[DEPLOY.md](../DEPLOY.md#what-you-end-up-with) has a picture of what runs. [release.md](deploy/release.md#step-10-first-deploy-15-minutes) has the steps, and what to do after a red run. The parts of a deploy:
 
 | Part                                                       | What it does                                                                                                  |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
@@ -120,8 +95,6 @@ nestjs-nextjs-starter/
 
 `scripts/deploy-chain.test.mjs` holds the names and the conditions of these parts together.
 
----
-
 ## Key Design Decisions
 
 1. **Separation of Concerns**: NestJS handles API, Next.js handles UI
@@ -129,82 +102,30 @@ nestjs-nextjs-starter/
 3. **API-First**: Backend designed as standalone API
 4. **Separate Origins**: the web app runs on Vercel, the API on Render behind Cloudflare. One chain deploys both; see [ADR-004](adr/0004-website-on-vercel.md)
 
----
-
 ## Adding Shared Packages
 
 When you need to share code between apps, create packages in `packages/`.
 
 ### When to Create a Package
 
-| Scenario                         | Create Package?       |
-| -------------------------------- | --------------------- |
-| Types shared between API and Web | Yes - `packages/core` |
-| Database schema and queries      | Yes - `packages/db`   |
-| Shared React components          | Yes - `packages/ui`   |
-| Code only used in one app        | No - keep in app      |
-| Third-party wrapper used once    | No - keep in app      |
+| Scenario                         | Create Package?          |
+| -------------------------------- | ------------------------ |
+| Types shared between API and Web | Yes - `packages/core`    |
+| Database schema and queries      | It exists: `packages/db` |
+| Shared React components          | Yes - `packages/ui`      |
+| Code only used in one app        | No - keep in app         |
+| Third-party wrapper used once    | No - keep in app         |
 
 ### Creating a New Package
 
-1. Create directory structure:
+`packages/db` is the model. The root `package.json` has the workspace `packages/*` already.
 
-```bash
-mkdir -p packages/core/src
-```
-
-2. Create `packages/core/package.json`:
-
-```json
-{
-  "name": "@starter/core",
-  "version": "0.1.0",
-  "private": true,
-  "main": "./src/index.ts",
-  "types": "./src/index.ts",
-  "scripts": {
-    "build": "tsup src/index.ts --format cjs,esm --dts",
-    "type-check": "tsc --noEmit"
-  }
-}
-```
-
-3. Create `packages/core/tsconfig.json`:
-
-```json
-{
-  "extends": "../../tsconfig.json",
-  "compilerOptions": {
-    "outDir": "./dist",
-    "rootDir": "./src"
-  },
-  "include": ["src/**/*"]
-}
-```
-
-4. Update root `package.json` workspaces:
-
-```json
-{
-  "workspaces": ["apps/*", "packages/*"]
-}
-```
-
-5. Add path aliases to consuming apps' `tsconfig.json`:
-
-```json
-{
-  "paths": {
-    "@starter/core": ["../../packages/core/src"]
-  }
-}
-```
-
-6. Import in apps:
-
-```typescript
-import { MyType } from '@starter/core';
-```
+1. Create `packages/core/src/index.ts`. It exports what the apps use.
+2. Copy `packages/db/package.json` to `packages/core/package.json`. Name it `@starter/core`. Keep `private`, `main`, `types`, `exports` (all three point to `./dist`) and the scripts `build`, `type-check` and `test`. Remove the scripts of the database and the dependencies that `core` does not use.
+3. Copy the three `tsconfig` files of `packages/db`. Remove `drizzle.config.ts`, `src/migrate.ts` and `src/seed.ts` from their lists.
+4. Add `"@starter/core": "workspace:^"` to the `dependencies` of each app that uses it, and run `yarn install`.
+5. Build it before the apps start: add it to `packages:build` in the root `package.json`. When the API uses it, do in `apps/api/Dockerfile` for it what each line with `packages/db` or `@starter/db` does.
+6. Import it: `import { MyType } from '@starter/core';`
 
 ### Common Package Types
 
@@ -213,8 +134,6 @@ import { MyType } from '@starter/core';
 | `core`  | Shared types & utilities | Types, Zod schemas, date utils      |
 | `db`    | Database layer           | Drizzle schema, queries, migrations |
 | `ui`    | React components         | Buttons, forms, layout components   |
-
----
 
 ## Adding External Services
 
@@ -232,28 +151,12 @@ For CPU-intensive tasks, ML models, or non-Node.js code, create services in `ser
 
 ### Service Architecture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                    NestJS Backend                           │
-│                      (Port 3000)                            │
-│  ┌──────────────┐                                          │
-│  │ Service      │─────► HTTP/gRPC ─────┐                   │
-│  │ Client       │                      │                   │
-│  └──────────────┘                      ▼                   │
-└────────────────────────────────────────│───────────────────┘
-                                         │
-                    ┌────────────────────┴────────────────────┐
-                    │                                         │
-          ┌─────────▼─────────┐                 ┌─────────────▼─────────┐
-          │   Python Service  │                 │    Rust Service       │
-          │    (Port 8001)    │                 │     (Port 8002)       │
-          │  ┌─────────────┐  │                 │  ┌─────────────────┐  │
-          │  │ FastAPI     │  │                 │  │ Axum/Actix      │  │
-          │  │ XGBoost     │  │                 │  │ Performance     │  │
-          │  │ NumPy       │  │                 │  │ Critical        │  │
-          │  └─────────────┘  │                 │  └─────────────────┘  │
-          └───────────────────┘                 └───────────────────────┘
-```
+A service client in the NestJS backend (port 3000) calls each service over HTTP/gRPC:
+
+| Service        | Port | Built with, for example                   |
+| -------------- | ---- | ----------------------------------------- |
+| Python Service | 8001 | FastAPI, XGBoost, NumPy                   |
+| Rust Service   | 8002 | Axum/Actix, for performance-critical code |
 
 ### Creating a Python Service
 
@@ -348,7 +251,3 @@ cargo new rust-service
 - **Timeouts**: Set client-side timeouts in NestJS
 - **Retries**: Implement retry logic for transient failures
 - **Circuit breaker**: Consider for critical paths
-
----
-
-**Last Updated:** January 2026

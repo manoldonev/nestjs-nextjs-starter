@@ -1,12 +1,19 @@
 # Security Guidelines
 
-**Source of Truth for:** Security requirements, validation, authentication
-**Last Updated:** 2026-12-31
-**Related:** [CLAUDE.md](../CLAUDE.md), [.claude/rules/api.md](../.claude/rules/api.md)
+Read this before you change an endpoint, an input, a secret, a workflow or a protection. If a security requirement changes, update it here only.
 
-> If updating security requirements, update HERE ONLY.
-
----
+| To do or to know                                                                 | Read                                                                                                                                                      |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Add or change an endpoint, a DTO, a param, a query or a body                     | [Input Validation](#input-validation) and [Validation Checklist](#validation-checklist); API conventions: [.claude/rules/api.md](../.claude/rules/api.md) |
+| SQL injection, XSS, `dangerouslySetInnerHTML`                                    | [Common Attack Vectors](#common-attack-vectors)                                                                                                           |
+| CORS, `CORS_ORIGINS`                                                             | [CORS](#cors)                                                                                                                                             |
+| Origin lock, `X-Origin-Verify`, rate limit, helmet, CSP, Swagger, TLS            | [Built-in Protections](#built-in-protections)                                                                                                             |
+| `DEPLOY_ENABLED`, the Deploy workflow, its secrets and rights                    | [Deployments](#deployments)                                                                                                                               |
+| Firewall of the website, `/version.txt`, `/robots.txt`, `NEXT_PUBLIC_` variables | [The website on Vercel](#the-website-on-vercel)                                                                                                           |
+| Add accounts or a login                                                          | [Authentication](#authentication-future)                                                                                                                  |
+| Where a secret may be                                                            | [Secrets Management](#secrets-management)                                                                                                                 |
+| Rotate a secret                                                                  | [operations.md](deploy/operations.md)                                                                                                                     |
+| Tokens and the state of Terraform, the R2 bucket, what never goes into git       | [Terraform](#terraform)                                                                                                                                   |
 
 ## Critical Security Principles
 
@@ -29,8 +36,6 @@ Implement security at multiple layers:
 - Services access only what they need
 - Users see only their own data
 - Database users have minimal permissions
-
----
 
 ## Input Validation
 
@@ -82,8 +87,6 @@ app.useGlobalPipes(
 );
 ```
 
----
-
 ## Validation Checklist
 
 **For EVERY controller endpoint:**
@@ -98,8 +101,6 @@ app.useGlobalPipes(
 - [ ] Add `@IsDateString()` for date inputs
 - [ ] Add `@IsOptional()` for optional fields
 - [ ] Set default values in DTO class properties
-
----
 
 ## Common Attack Vectors
 
@@ -127,8 +128,6 @@ const user = await db.execute(`SELECT * FROM users WHERE id = '${userId}'`);
 
 Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a missing value or a `*` in production.
 
----
-
 ## Built-in Protections
 
 | Layer         | Where                                             | What                                                                                                                                                          |
@@ -137,13 +136,13 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 | Rate limiting | `@nestjs/throttler` + `CloudflareThrottlerGuard`  | Per client IP (`CF-Connecting-IP` in production), `THROTTLE_LIMIT` per `THROTTLE_TTL_MS`. Cloudflare's rate limiting rule sits in front.                      |
 | HTTP headers  | `helmet` (API), `next.config.ts` (web)            | HSTS, nosniff, frame denial, CSP.                                                                                                                             |
 | Swagger       | `apps/api/src/security/app-security.ts`           | Off in production unless `ENABLE_SWAGGER=true`, set only behind Cloudflare Access.                                                                            |
-| Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [DEPLOY.md](../DEPLOY.md) step 3).                                                      |
+| Database      | `packages/db/src/client.ts`                       | Verified TLS in production; the app connects as a non-owner role (see [step 3](deploy/setup.md#step-3-create-the-database-on-neon-15-minutes)).               |
 | CI            | `.github/workflows/`                              | Actions pinned by commit SHA, gitleaks, CodeQL (public repositories), Dependabot.                                                                             |
 
 ### Deployments
 
-- **The switch.** The Deploy workflow builds, migrates and ships only while the repository variable `DEPLOY_ENABLED` is exactly `true`. CI calls it for a push to `main`, after green checks. It has no clock and no start by hand. The switch holds for the website on Vercel too, once the check of [DEPLOY.md](../DEPLOY.md) step 10, item 5, is set: without the last job Vercel gives no new version the domain. **Force Promote** and **Instant Rollback** in Vercel go past this check. Render with "After CI Checks Pass" does not read the switch, so keep Auto-Deploy at Render off when it has a deploy hook.
-- **An old run.** Each job that changes the database or the API first asks the live API for its commit, and the last job asks too. When that commit follows the one of the run, nothing ships and the job is red. When the API does not answer, the run ships.
+- **The switch.** The Deploy workflow builds, migrates and ships only while the repository variable `DEPLOY_ENABLED` is exactly `true`. CI calls it for a push to `main`, after green checks. It has no clock and no start by hand. The switch holds for the website on Vercel too, once the check of [step 10, item 5](deploy/release.md#step-10-first-deploy-15-minutes) is set: without the last job Vercel gives no new version the domain. **Force Promote** and **Instant Rollback** in Vercel go past this check. Render with "After CI Checks Pass" does not read the switch, so keep Auto-Deploy at Render off when it has a deploy hook.
+- **An old run.** Each job that changes the database or the API first asks the live API for its commit, and the last job asks too. When that commit follows the one of the run, nothing ships and the job is red. Two cases go through: the later merges changed no file of the API, or the API does not answer.
 - **The API image.** The Deploy workflow builds it before the migration, in a job without a secret. A broken image stops the deploy before the database changes.
 - **No shared cache.** No Deploy job with secrets restores an Actions cache or an artifact of a CI run.
 - **No code of a package beside a secret during an install.** The migration job installs only `@starter/db`, with install scripts off. The API job installs nothing.
@@ -151,11 +150,9 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 
 ### The website on Vercel
 
-- **Its own firewall.** The website is not behind Cloudflare. Vercel challenges bots, refuses AI crawlers and limits the requests per visitor ([DEPLOY.md](../DEPLOY.md) step 9, `infra/vercel/firewall.tf`).
+- **Its own firewall.** The website is not behind Cloudflare. Vercel challenges bots, refuses AI crawlers and limits the requests per visitor ([step 9](deploy/website.md#step-9-put-the-website-on-vercel-25-minutes), `infra/vercel/firewall.tf`).
 - **Open files.** `/version.txt` and `/robots.txt` are the only addresses that pass this firewall without a challenge and without the limit. Both are static files. The version file holds the commit of the website and nothing else. `/api/health` shows the commit of the API to everybody too.
 - **Variables.** Everybody can read a variable whose name starts with `NEXT_PUBLIC_`. A secret of the website gets another name, is marked **Sensitive**, and is set for **Production** only, so a preview of a pull request does not have it.
-
----
 
 ## Authentication (Future)
 
@@ -167,8 +164,6 @@ When adding authentication:
 4. Implement rate limiting on auth endpoints
 5. Add CSRF protection for cookie-based auth
 
----
-
 ## Secrets Management
 
 - **Never** commit secrets to git
@@ -179,7 +174,7 @@ When adding authentication:
 
 ### Terraform
 
-The settings of Cloudflare and Vercel can be kept in `infra/cloudflare` and `infra/vercel` ([DEPLOY.md](../DEPLOY.md) step 13, optional). Only you, the operator, run Terraform, on your own machine. No agent and no CI job gets a token of this table or the state.
+The settings of Cloudflare and Vercel can be kept in `infra/cloudflare` and `infra/vercel` ([step 13](deploy/terraform.md#step-13-optional-keep-the-settings-in-files-1-to-2-hours), optional). Only you, the operator, run Terraform, on your own machine. No agent and no CI job gets a token of this table or the state.
 
 | Token or key           | Rights                                                                                                        | Where it lives                             |
 | ---------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
@@ -194,7 +189,3 @@ The settings of Cloudflare and Vercel can be kept in `infra/cloudflare` and `inf
 - **The secret in the files.** The provider does not mark the header value as secret. So `origin-verify.tf` takes it from a sensitive variable, which the value reaches through `TF_VAR_origin_verify_secret`. A file that Terraform generates for this rule would hold the value in clear text, and gitleaks does not find it. `terraform show -json`, `terraform state pull` and `TF_LOG` can print it too.
 - **Never in git:** the state and its backup, saved plans, generated files, `*.auto.tfvars` and `.terraform/`. Ignore rules cover them, and `yarn test` fails for a tracked one. `terraform.tfvars` and `backend.hcl` are committed and hold no secret. In a public repository they do show the ids of the zone and of the second account, and the Render address of the API; the origin lock refuses direct requests to it.
 - **CI** checks only the format and the validity of the files, in a pinned image, with no token and no state. A pull request that changes nothing in `infra/` skips it.
-
----
-
-**Last Updated:** 2026-12-31

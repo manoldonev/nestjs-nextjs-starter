@@ -119,10 +119,11 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 
 ## Documentation
 
-- [DEPLOY.md](./DEPLOY.md): production deployment, step by step
+- [DEPLOY.md](./DEPLOY.md): production. It leads to the setup step by step, the way of a deploy, the limits and the daily work
 - [CLAUDE.md](./CLAUDE.md): how Claude Code works in this repo
 - [docs/architecture.md](./docs/architecture.md): architecture
 - [docs/security.md](./docs/security.md): security baseline
+- [docs/test-pyramid.md](./docs/test-pyramid.md): which test goes where
 - [docs/ci.md](./docs/ci.md): what CI costs, how it saves, how to set a budget and turn on security updates
 - [docs/adr/](./docs/adr/): decisions
 
