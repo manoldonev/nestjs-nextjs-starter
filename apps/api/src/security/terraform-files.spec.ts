@@ -14,6 +14,7 @@ describe('files of Terraform that can hold the origin secret', () => {
       'infra/cloudflare/generated.tf',
       'infra/cloudflare/secret.auto.tfvars',
       'infra/cloudflare/.terraform/providers/plugin',
+      'infra/vercel/terraform.tfstate',
     ];
     // `git check-ignore` prints the paths that a rule covers.
     const ignored = execFileSync(

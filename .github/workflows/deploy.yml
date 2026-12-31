@@ -1,95 +1,63 @@
 name: Deploy
 
-# The commit that this run deploys. scripts/should-deploy.mjs reads it from here.
-run-name: Deploy ${{ github.sha }}
-
-# Runs by the clock, or by hand from the Actions tab. By hand it always deploys. By
-# the clock it deploys only when CI passed on the newest commit of main and a file
-# that production uses changed (scripts/should-deploy.mjs).
+# CI calls this for each green push to main, while the repository variable
+# DEPLOY_ENABLED is `true` (.github/workflows/ci.yml). It has no start by hand:
+# "Re-run failed jobs" on the CI run tries again. One run on main goes at a time,
+# because CI has a concurrency group.
+#
+# `github` is that of the CI run, so `github.sha` is the merge.
 on:
-  schedule:
-    # An example: 06:23 and 18:23 UTC. Set your own times and time zone, such as
-    # 'America/New_York'. Not on the full hour: GitHub is busy then and starts late.
-    - cron: '23 6,18 * * *'
-      timezone: 'Etc/UTC'
-  workflow_dispatch:
+  workflow_call:
+    # None is required here: the first job names the missing ones, and the last job
+    # is then red.
+    secrets:
+      DATABASE_URL_MIGRATIONS:
+        required: false
+      RENDER_DEPLOY_HOOK_URL:
+        required: false
 
 permissions:
   contents: read
 
-concurrency:
-  group: deploy-production
-  cancel-in-progress: false
-
+# Without a change of the API, `image` and `api` are skipped, and GitHub then skips
+# each job that needs them. So the jobs after `image` start with `!cancelled()`, which
+# turns that off, and name each result that they need. `failure()` is not enough
+# there: a job that reaches its time limit counts as canceled, not as failed.
+#
+# "Re-run failed jobs" skips the first job and takes its old outputs. So `migrate`,
+# `api` and `go-live` ask the live API again whether this run is an old one. That
+# needs the whole history, with commits newer than this one.
 jobs:
   preflight:
     name: Check deploy secrets
-    # Only main deploys: the clock runs on the default branch, and a manual run must
-    # be on main.
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-slim
     timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
-    # Without the secrets the last step does not run, and then nothing deploys.
     outputs:
-      ready: ${{ steps.decide.outputs.ready }}
+      api: ${{ steps.ships.outputs.api }}
     steps:
-      - id: check
-        env:
-          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
-          WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
-          WEB_HOST: ${{ vars.WEB_HOST }}
-          DEPLOY_ENABLED: ${{ vars.DEPLOY_ENABLED }}
-        run: |
-          if [ "$DEPLOY_ENABLED" != "true" ]; then
-            echo "::notice::Deploy skipped. Deployments are off. Set the repository variable DEPLOY_ENABLED to true to switch them on. See DEPLOY.md."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-          required=(DATABASE_URL_MIGRATIONS NEXT_PUBLIC_API_URL WEB_DOMAIN)
-          if [ "$WEB_HOST" != "vercel" ]; then
-            required+=(CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID)
-          fi
-          missing=()
-          for name in "${required[@]}"; do
-            if [ -z "${!name}" ]; then
-              missing+=("$name")
-            fi
-          done
-          if [ ${#missing[@]} -gt 0 ]; then
-            echo "::notice::Deploy skipped. Not set yet: ${missing[*]}. See DEPLOY.md."
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      # The whole history, to compare with the commit that was deployed before.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        if: steps.check.outputs.ready == 'true'
         with:
+          ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      - name: Is there something to deploy?
-        id: decide
-        if: steps.check.outputs.ready == 'true'
-        run: node scripts/should-deploy.mjs
+      - name: What ships?
+        id: ships
+        run: node scripts/what-ships.mjs
         env:
-          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.sha }}
+          DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
+          WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
 
-  # Render builds the image again, after the migration. So it is built here first,
-  # in a job without a secret, and a broken one stops everything below.
+  # CI can skip the image of a change of sources only. So it is built here, in a
+  # job without a secret, and a broken one stops everything below.
   image:
     name: Build the API image
     needs: preflight
-    if: needs.preflight.outputs.ready == 'true'
+    if: needs.preflight.outputs.api == 'true'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,18 +66,28 @@ jobs:
 
       - run: docker build --file apps/api/Dockerfile .
 
-  # The jobs below hold secrets, so they restore no shared cache.
+  # In each deploy: the live API names its commit, but nothing says which migrations
+  # the database has. With nothing new to apply it changes nothing.
   migrate:
     name: Apply database migrations
     needs: [preflight, image]
-    if: needs.preflight.outputs.ready == 'true'
+    if: >-
+      !cancelled() && needs.preflight.result == 'success' &&
+      (needs.image.result == 'success' || needs.preflight.outputs.api != 'true')
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
+
+      - name: Refuse an old run
+        run: node scripts/refuse-old-run.mjs
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
 
       # Node 26 no longer includes corepack.
       - run: npm install --global corepack@0.37.0 && corepack enable
@@ -118,55 +96,82 @@ jobs:
         with:
           node-version-file: .nvmrc
 
-      - run: yarn install --immutable
+      # `yarn workspaces focus` has no `--immutable`: it installs other versions
+      # than yarn.lock when that does not fit, and says nothing. So Yarn writes the
+      # lockfile first, without installing, and a change stops the job.
+      - name: The lockfile fits
+        run: |
+          yarn install --mode=update-lockfile
+          git diff --exit-code yarn.lock
+
+      # No package runs its own code here: the next step has the owner's password.
+      - run: yarn workspaces focus @starter/db
+        env:
+          YARN_ENABLE_SCRIPTS: 'false'
 
       - run: yarn db:migrate
         env:
           NODE_ENV: production
           DATABASE_URL: ${{ secrets.DATABASE_URL_MIGRATIONS }}
 
+  # It ends when Render reports that the new version runs, or it fails.
   api:
     name: Deploy API to Render
-    needs: migrate
-    runs-on: ubuntu-slim
-    timeout-minutes: 5
-    steps:
-      - name: Trigger the Render deploy hook
-        env:
-          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-          DEPLOY_SHA: ${{ github.sha }}
-        run: |
-          if [ -z "$RENDER_DEPLOY_HOOK_URL" ]; then
-            echo "::notice::RENDER_DEPLOY_HOOK_URL is not set; Render's own auto-deploy is expected to pick up this commit."
-            exit 0
-          fi
-          curl --fail --silent --show-error --output /dev/null -X POST "${RENDER_DEPLOY_HOOK_URL}&ref=${DEPLOY_SHA}"
-
-  web:
-    name: Deploy web to Cloudflare Workers
-    needs: migrate
-    # Set the repository variable WEB_HOST=vercel when Vercel hosts the web app instead.
-    if: vars.WEB_HOST != 'vercel'
+    needs: [preflight, migrate]
+    if: >-
+      !cancelled() && needs.preflight.outputs.api == 'true' &&
+      needs.migrate.result == 'success'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Up to 90 seconds for the first step, and 14 minutes for the last one.
+    timeout-minutes: 17
+    permissions:
+      contents: read
+      deployments: read
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
+          fetch-depth: 0
           persist-credentials: false
 
-      # Node 26 no longer includes corepack.
-      - run: npm install --global corepack@0.37.0 && corepack enable
-
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-
-      - run: yarn install --immutable
-
-      - run: yarn workspace @starter/web deploy:vinext
+      - name: Refuse an old run
+        run: node scripts/refuse-old-run.mjs
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          DEPLOY_SHA: ${{ github.sha }}
           NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}
-          WEB_DOMAIN: ${{ vars.WEB_DOMAIN }}
+
+      # Without the hook it waits for the auto-deploy of Render.
+      - name: Call the deploy hook and wait for Render
+        run: node scripts/deploy-api.mjs
+        env:
+          RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
+          GITHUB_TOKEN: ${{ github.token }}
+          DEPLOY_SHA: ${{ github.sha }}
+
+  # Vercel gives a version of the website the domain when this job is green. It lets
+  # a version go live after a skipped check too. So this job always runs, and it is
+  # red when a part did not arrive. Vercel finds it by its name
+  # (infra/vercel/checks.tf).
+  go-live:
+    name: The website may go live
+    needs: [preflight, image, migrate, api]
+    if: always()
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Did each part arrive?
+        run: node scripts/may-go-live.mjs
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+
+      - name: Refuse an old run
+        run: node scripts/refuse-old-run.mjs
+        env:
+          DEPLOY_SHA: ${{ github.sha }}
+          NEXT_PUBLIC_API_URL: ${{ vars.NEXT_PUBLIC_API_URL }}

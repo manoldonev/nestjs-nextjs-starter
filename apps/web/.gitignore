@@ -1,4 +1,2 @@
-/dist/
-.vinext/
-.cloudflare/
-.wrangler/
+# The build at Vercel writes the commit here (vercel.json).
+/public/version.txt

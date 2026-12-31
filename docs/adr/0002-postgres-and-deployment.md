@@ -1,6 +1,6 @@
 # ADR-002: Postgres, Drizzle and the Free-Tier Deployment Path
 
-**Status:** Accepted
+**Status:** Accepted. [ADR-004](./0004-website-on-vercel.md) replaces the host of the website and the start of a deploy
 **Date:** 2026-12-20
 **Supersedes:** the version numbers and the "add a database later" stance in [ADR-001](./0001-tech-stack.md)
 

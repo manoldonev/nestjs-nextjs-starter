@@ -16,6 +16,11 @@ export const appConfigLoader = registerAs('app', () => {
       return this.nodeEnv === 'production';
     },
 
+    /** Render sets it: https://render.com/docs/environment-variables */
+    get commit() {
+      return getEnvVar('RENDER_GIT_COMMIT');
+    },
+
     get port() {
       return getEnvVar('PORT', 3000);
     },

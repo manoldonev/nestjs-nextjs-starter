@@ -61,7 +61,7 @@ Sources: [runner prices](https://docs.github.com/en/billing/reference/actions-ru
 | Merge, the same files passed already | 2 min slim, $0.004                    |
 | Merge, everything runs again         | 2 to 3 min + 2 min slim, up to $0.022 |
 
-These are estimates: the job times of real runs in the public template, rounded up and multiplied by the private price. Public runners have 4 cores and private ones 2, so expect more minutes, and more again as your app grows. The jobs that deploy come on top. The Deploy workflow starts [twice a day](adr/0003-deploys-at-set-times.md), and a start with nothing to deploy is one small job: about $0.004 a day.
+These are estimates: the job times of real runs in the public template, rounded up and multiplied by the private price. Public runners have 4 cores and private ones 2, so expect more minutes, and more again as your app grows. The jobs that deploy come on top, while deployments are on: about 7 minutes for a merge that changes the API, and about 2 minutes plus 2 small jobs for another. Vercel builds the website on its own machines and costs no Actions minutes.
 
 ---
 
@@ -94,10 +94,10 @@ Public and private repositories run the same CI. A switch would need setup, and 
 2. Use `ubuntu-slim` when the job needs no Docker and little work.
 3. Set `timeout-minutes` on every job. The default is 6 hours.
 4. Skip drafts, and set `concurrency` with `cancel-in-progress` for pull requests. Never cancel a deploy.
-5. Avoid schedules. If you need one, make it weekly or slower. Deploy is the exception: its schedule replaces a deploy for each merge.
+5. Avoid schedules. If you need one, make it weekly or slower.
 6. Keep the safe default: when a rule cannot tell what changed, everything runs.
-7. Renaming `ci.yml` breaks Deploy and the check for a repeated run. Change them together.
+7. Renaming `ci.yml` breaks the check for a repeated run. Renaming its job `deploy`, or the last job of `deploy.yml`, breaks the check that Vercel waits for: change the setting in Vercel, or `infra/vercel/checks.tf`, with it.
 
 ---
 
-**Last Updated:** 2026-12-28
+**Last Updated:** 2026-12-31

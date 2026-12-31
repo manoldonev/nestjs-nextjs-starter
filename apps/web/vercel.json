@@ -1,0 +1,5 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "regions": ["fra1"],
+  "buildCommand": "mkdir -p public && printf '%s\\n' \"$VERCEL_GIT_COMMIT_SHA\" > public/version.txt && yarn build"
+}

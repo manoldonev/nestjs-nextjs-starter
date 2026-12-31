@@ -5,8 +5,9 @@ name: CI
 #
 # - A draft pull request runs nothing. Mark it ready to get the checks.
 # - A push to main runs everything, unless exactly the same files passed in a
-#   pull request before. Deploy starts by the clock or by hand. By the
-#   clock it ships only with a green run for a push of the commit.
+#   pull request before.
+# - After a green push to main the last job calls the Deploy workflow, while the
+#   repository variable DEPLOY_ENABLED is `true` (DEPLOY.md step 10).
 on:
   push:
     branches: [main]
@@ -21,7 +22,10 @@ concurrency:
   # Drafts have a group of their own: their empty run must not cancel the real one
   # when a pull request is marked ready at once.
   group: ci-${{ github.ref }}-${{ github.event.pull_request.draft }}
-  cancel-in-progress: true
+  # A run on main can be in the middle of a deploy, so a newer one waits. GitHub
+  # cancels a waiting run when a third one comes, and that one ships the files of
+  # both (scripts/what-ships.mjs).
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # In doubt this answers nothing, and then everything runs.
@@ -120,15 +124,17 @@ jobs:
           fi
           echo "changed=$changed" >> "$GITHUB_OUTPUT"
 
-      # Format and validity only: no token, no state, no request to Cloudflare.
-      # The mount is read-only, and the lock file must already fit.
+      # Format and validity only: no token, no state, no request to Cloudflare or
+      # Vercel. The mount is read-only, and the lock file must already fit.
       - name: Terraform files are well-formed
         if: steps.infra.outputs.changed == 'true'
         run: |
-          docker run --rm -v "$PWD/infra/cloudflare:/infra:ro" -w /infra \
-            -e TF_DATA_DIR=/tmp/terraform --entrypoint sh \
-            hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f \
-            -c 'terraform fmt -check -diff && terraform init -backend=false -input=false -lockfile=readonly && terraform validate'
+          for folder in cloudflare vercel; do
+            docker run --rm -v "$PWD/infra/$folder:/infra:ro" -w /infra \
+              -e TF_DATA_DIR=/tmp/terraform --entrypoint sh \
+              hashicorp/terraform:1.17.3@sha256:6d6999dfef9c3b8c2e2b34bd13cd8c5f856b17565933d505c62add4893891a0f \
+              -c 'terraform fmt -check -diff && terraform init -backend=false -input=false -lockfile=readonly && terraform validate'
+          done
 
       # Beside the next steps. "Postgres answers" waits for it.
       - name: Start Postgres
@@ -188,11 +194,6 @@ jobs:
       - run: yarn test
       - run: yarn build
 
-      - name: Build web for Cloudflare Workers
-        run: yarn workspace @starter/web build:vinext
-        env:
-          NEXT_PUBLIC_API_URL: https://api.example.com/api
-
       # No rule about changed files here: a push to main that skips the checks relies
       # on this build.
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
@@ -231,3 +232,22 @@ jobs:
           path: ${{ runner.temp }}/tree
           retention-days: 3
           overwrite: true
+
+  # Vercel waits for the last job of this call, and finds it by the two names:
+  # "Deploy / The website may go live" (infra/vercel/checks.tf). While the call is
+  # skipped, that check is missing, and no version of the website goes live.
+  deploy:
+    name: Deploy
+    needs: [tested, checks]
+    # `checks` is skipped when `tested` names a run with the same files, so its
+    # result alone does not decide.
+    if: >-
+      !cancelled() && github.event_name == 'push' && vars.DEPLOY_ENABLED == 'true' &&
+      (needs.checks.result == 'success' || needs.tested.outputs.run != '')
+    permissions:
+      contents: read
+      deployments: read
+    uses: ./.github/workflows/deploy.yml
+    secrets:
+      DATABASE_URL_MIGRATIONS: ${{ secrets.DATABASE_URL_MIGRATIONS }}
+      RENDER_DEPLOY_HOOK_URL: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}

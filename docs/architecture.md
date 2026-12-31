@@ -1,8 +1,8 @@
 # System Overview
 
 **Source of Truth for:** System architecture, data flow, service boundaries
-**Last Updated:** 2026-12-20
-**Related:** [ADR-001](adr/0001-tech-stack.md), [ADR-002](adr/0002-postgres-and-deployment.md)
+**Last Updated:** 2026-12-31
+**Related:** [ADR-001](adr/0001-tech-stack.md), [ADR-002](adr/0002-postgres-and-deployment.md), [ADR-004](adr/0004-website-on-vercel.md)
 
 > If updating system architecture, update HERE ONLY.
 
@@ -65,7 +65,7 @@ nestjs-nextjs-starter/
 │   │       ├── app.controller.ts
 │   │       └── app.service.ts
 │   │
-│   └── web/                 # Next.js frontend (vinext build for Cloudflare Workers)
+│   └── web/                 # Next.js frontend (Vercel)
 │       └── src/
 │           └── app/         # App Router pages
 │
@@ -76,8 +76,8 @@ nestjs-nextjs-starter/
 │
 ├── .claude/                 # Claude Code settings and rules
 ├── docs/                    # Architecture, security, decisions
-├── infra/cloudflare/        # Terraform files for the Cloudflare settings (optional, DEPLOY.md step 13)
-├── scripts/                 # Development scripts
+├── infra/                   # Terraform files for the settings of Cloudflare and Vercel (optional, DEPLOY.md step 13)
+├── scripts/                 # Development scripts and the steps of a deploy
 ├── docker-compose.yml       # Local infrastructure
 └── package.json            # Root workspace config
 ```
@@ -105,12 +105,29 @@ nestjs-nextjs-starter/
 
 ---
 
+## The Way of a Deploy
+
+[DEPLOY.md](../DEPLOY.md#what-you-end-up-with) has a picture of what runs. The parts of a deploy:
+
+| Part                                                       | What it does                                                                                                  |
+| ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `.github/workflows/ci.yml`, job `deploy`                   | Calls the Deploy workflow for a push to `main`, after green checks, while `DEPLOY_ENABLED` is `true`          |
+| `scripts/what-ships.mjs`                                   | Asks the live API for its commit, compares the files, and says whether the API ships                          |
+| `scripts/refuse-old-run.mjs`                               | Stops a run whose commit is older than the live one                                                           |
+| `scripts/deploy-api.mjs`                                   | Calls the deploy hook of Render, and waits until Render says that the new version runs                        |
+| `scripts/may-go-live.mjs`, job "The website may go live"   | Is green only when each part before it arrived. It always runs, because Vercel takes a skipped check as green |
+| `infra/vercel/checks.tf`, or the same setting made by hand | Vercel gives a new version the domain only when that job is green                                             |
+
+`scripts/deploy-chain.test.mjs` holds the names and the conditions of these parts together.
+
+---
+
 ## Key Design Decisions
 
 1. **Separation of Concerns**: NestJS handles API, Next.js handles UI
 2. **Type Safety**: Full TypeScript across the stack
 3. **API-First**: Backend designed as standalone API
-4. **Separate Origins**: web and API are deployed separately behind Cloudflare; see [ADR-002](adr/0002-postgres-and-deployment.md) and [DEPLOY.md](../DEPLOY.md)
+4. **Separate Origins**: the web app runs on Vercel, the API on Render behind Cloudflare. One chain deploys both; see [ADR-004](adr/0004-website-on-vercel.md)
 
 ---
 

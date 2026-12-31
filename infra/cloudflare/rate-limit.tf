@@ -1,7 +1,7 @@
 # The rate limit of the API (DEPLOY.md step 8). Terraform owns ALL rules of this
 # ruleset: a rule that is added in the dashboard and not in this file is removed
 # by the next apply. `name` and `description` must be the ones in your zone
-# (DEPLOY.md step 13, item 10).
+# (DEPLOY.md step 13, item 9).
 resource "cloudflare_ruleset" "rate_limit" {
   zone_id = var.zone_id
   kind    = "zone"

@@ -10,11 +10,15 @@ permissions:
 jobs:
   check:
     name: Check the live deployment
-    runs-on: ubuntu-slim
-    timeout-minutes: 10
+    runs-on: ubuntu-latest
+    # When the API hangs, the retries of the script take up to 21 minutes. It must
+    # still reach its RESULT line.
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # The whole history, to compare the commits of the website and of the API.
         with:
+          fetch-depth: 0
           persist-credentials: false
 
       - run: ./scripts/deploy-check.sh

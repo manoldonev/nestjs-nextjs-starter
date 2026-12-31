@@ -39,8 +39,8 @@ const securityHeaders = [
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
-  // The build writes the domain into the code, because a Worker does not see
-  // the variables of the build. The root layout needs it for canonical links.
+  // The build writes the domain into the code. The root layout needs it for
+  // canonical links.
   ...(webDomain ? { env: { WEB_DOMAIN: webDomain } } : {}),
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }];

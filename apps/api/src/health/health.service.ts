@@ -1,6 +1,10 @@
 import { inspect } from 'node:util';
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { sql, type Database } from '@starter/db';
+import {
+  type AppConfigService,
+  AppConfigServiceKey,
+} from '../config/app.config.service';
 import { DATABASE } from '../database/database.module';
 import { HealthResponseDto } from './health.dto';
 
@@ -10,7 +14,10 @@ const DB_PING_TIMEOUT_MS = 5_000;
 export class HealthService {
   private readonly logger = new Logger(HealthService.name);
 
-  constructor(@Inject(DATABASE) private readonly db: Database) {}
+  constructor(
+    @Inject(DATABASE) private readonly db: Database,
+    @Inject(AppConfigServiceKey) private readonly config: AppConfigService
+  ) {}
 
   async check(): Promise<HealthResponseDto> {
     const database = (await this.pingDatabase()) ? 'up' : 'down';
@@ -20,6 +27,7 @@ export class HealthService {
       timestamp: new Date().toISOString(),
       service: 'api',
       version: '0.1.0',
+      commit: this.config.commit ?? null,
     };
   }
 

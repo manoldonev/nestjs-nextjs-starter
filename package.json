@@ -28,12 +28,12 @@
     "dev:api": "yarn packages:build && yarn workspace @starter/api dev",
     "dev:web": "yarn workspace @starter/web dev",
     "build": "yarn workspaces foreach -A -t run build",
-    "test": "node --test scripts/should-deploy.test.mjs && yarn packages:build && yarn workspaces foreach -A run test",
+    "test": "node --test scripts/what-ships.test.mjs scripts/may-go-live.test.mjs scripts/deploy-api.test.mjs scripts/deploy-chain.test.mjs scripts/compare-commits.test.mjs scripts/deploy-check.test.mjs && yarn packages:build && yarn workspaces foreach -A run test",
     "lint": "yarn packages:build && oxlint",
     "type-check": "yarn packages:build && yarn workspaces foreach -A run type-check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "clean": "rm -rf apps/api/dist apps/web/.next apps/web/dist packages/db/dist",
+    "clean": "rm -rf apps/api/dist apps/web/.next packages/db/dist",
     "clean:all": "yarn clean && rm -rf node_modules .yarn/cache .yarn/install-state.gz",
     "db:generate": "yarn workspace @starter/db generate",
     "db:migrate": "yarn workspace @starter/db migrate",
@@ -59,7 +59,6 @@
   "resolutions": {
     "@esbuild-kit/core-utils/esbuild": "^0.25.4",
     "glob": "^14.0.6",
-    "satori/fflate": "0.7.5",
     "test-exclude/minimatch": "^11.0.8"
   },
   "engines": {

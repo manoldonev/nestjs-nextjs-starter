@@ -1,6 +1,6 @@
 # ADR-003: Deploys at Set Times
 
-**Status:** Accepted
+**Status:** Replaced by [ADR-004](./0004-website-on-vercel.md)
 **Date:** 2026-12-29
 **Supersedes:** the "after CI" start of a deploy in [ADR-002](./0002-postgres-and-deployment.md)
 
@@ -17,7 +17,7 @@ The times in `.github/workflows/deploy.yml` (06:23 and 18:23 UTC) are an example
 
 ## Why
 
-- Each deploy of the website empties its [stored pages](../../DEPLOY.md#optional-stored-pages), and each deploy restarts the API. With fewer deploys, stored pages and answers live longer.
+- Each deploy of the website empties its stored pages, and each deploy restarts the API. With fewer deploys, stored pages and answers live longer.
 - The free allowances last longer: fewer builds, fewer Actions minutes in a private repository, and fewer reads of the database to build the pages again.
 - Merges stay free: several of them ship together.
 
