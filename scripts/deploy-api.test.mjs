@@ -136,3 +136,21 @@ test('gives up before the 15 minutes of the job', async () => {
   const minutes = (last * 5) / 60;
   assert.ok(minutes > 10 && minutes < 15, `${minutes}`);
 });
+
+// One read of GitHub without an answer says nothing about the deploy.
+test('goes on after a read that fails', async () => {
+  const pauses = await deploy(WITH_ID, (count) => {
+    if (count === 1) throw new Error('GitHub answered 502');
+    return { 'dep-new': count < 3 ? ['in_progress'] : ['success'] };
+  });
+  assert.equal(pauses, 3);
+});
+
+test('names the failed read when it gives up', () =>
+  assert.rejects(
+    deploy(WITH_ID, (count) => {
+      if (count >= 0) throw new Error('GitHub answered 403');
+      return OLD;
+    }),
+    /in time.*GitHub answered 403/
+  ));

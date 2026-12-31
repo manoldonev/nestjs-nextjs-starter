@@ -75,15 +75,23 @@ export async function deployApi({
   }
 
   const end = now() + LIMIT_MS;
+  let failedRead = '';
   while (now() < end) {
-    const state = (await findStatuses()).at(-1)?.state;
+    let state;
+    try {
+      state = (await findStatuses()).at(-1)?.state;
+      failedRead = '';
+    } catch (error) {
+      // Render goes on without GitHub, so one failed read does not end the wait.
+      failedRead = `. The last read failed: ${error.message}`;
+    }
     if (state === 'success') return;
     if (state && !GOING_ON.has(state)) {
       throw new Error(`Render reports "${state}" for the deploy of ${sha}`);
     }
     await pause(PAUSE_MS);
   }
-  throw new Error(`Render reported no success for ${sha} in time`);
+  throw new Error(`Render reported no success for ${sha} in time${failedRead}`);
 }
 
 /**

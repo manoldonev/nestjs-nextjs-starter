@@ -149,8 +149,9 @@ jobs:
           DEPLOY_SHA: ${{ github.sha }}
 
   # Vercel gives a version of the website the domain when this job is green. It lets
-  # a version go live after a skipped check too. So this job always runs, and it is red when a part did not arrive. Vercel finds it
-  # by its name (infra/vercel/checks.tf).
+  # a version go live after a skipped check too. So this job always runs, and it is
+  # red when a part did not arrive. Vercel finds it by its name
+  # (infra/vercel/checks.tf).
   go-live:
     name: The website may go live
     needs: [preflight, image, migrate, api]

@@ -78,7 +78,7 @@ web_headers="${web_answer%%$'\n\n'*}"
 web_body="${web_answer#*$'\n\n'}"
 web_commit=""
 if grep -qi '^x-vercel-mitigated:' <<<"$web_headers"; then
-  fail "${version_url} was stopped by the firewall of Vercel (the rule 'Version file and robots.txt' must let it through: apply infra/vercel/firewall.tf)"
+  fail "${version_url} was stopped by the firewall of Vercel (the rule 'Version file and robots.txt' must let it through, see DEPLOY.md step 9)"
 elif grep -qE '^HTTP/[0-9.]+ 200' <<<"$web_headers" && [[ "$web_body" =~ ^[0-9a-f]{40}$ ]]; then
   web_commit="$web_body"
   pass "Website serves commit $web_commit"
@@ -97,7 +97,7 @@ else
   if grep -qi '^server: vercel' <<<"$web_headers"; then
     pass "Website is served by Vercel"
   else
-    fail "Website is not served by Vercel (check its DNS record: infra/cloudflare/dns.tf)"
+    fail "Website is not served by Vercel (check its DNS record, see DEPLOY.md step 9)"
   fi
 fi
 
