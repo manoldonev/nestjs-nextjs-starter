@@ -13,6 +13,7 @@ export const envSchema = z
       .enum(['development', 'production', 'test'])
       .default('development'),
     APP_NAME: z.string().default('starter-api'),
+    RENDER_GIT_COMMIT: z.string().optional(),
     PORT: z.coerce.number().int().positive().default(3000),
     WEB_URL: z.url().default('http://localhost:3001'),
     CORS_ORIGINS: z.string().optional(),

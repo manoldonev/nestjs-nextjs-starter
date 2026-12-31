@@ -1,0 +1,18 @@
+# Copy to imports.tf, put in the ids, and delete imports.tf after the import.
+# Leave out a block when the project does not have that setting yet: the apply then
+# makes it.
+
+import {
+  to = vercel_firewall_config.website
+  id = "<team id>/<project id>"
+}
+
+import {
+  to = vercel_project_domain.website
+  id = "<team id>/<project id>/yourapp.com"
+}
+
+import {
+  to = vercel_project_deployment_check.go_live
+  id = "<team id>/<project id>/<check id>"
+}

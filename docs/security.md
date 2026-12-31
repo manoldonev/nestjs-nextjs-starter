@@ -1,7 +1,7 @@
 # Security Guidelines
 
 **Source of Truth for:** Security requirements, validation, authentication
-**Last Updated:** 2026-12-28
+**Last Updated:** 2026-12-31
 **Related:** [CLAUDE.md](../CLAUDE.md), [.claude/rules/api.md](../.claude/rules/api.md)
 
 > If updating security requirements, update HERE ONLY.
@@ -142,9 +142,18 @@ Origins come from `CORS_ORIGINS` (comma-separated). Env validation rejects a mis
 
 ### Deployments
 
-- **The switch.** The Deploy workflow builds, migrates and ships only while the repository variable `DEPLOY_ENABLED` is exactly `true`. This holds for runs by the clock and for manual runs. A run by the clock also needs a green CI run for a push of the commit; a manual run does not. Render with "After CI Checks Pass" and Vercel deploy by themselves and do not read it.
+- **The switch.** The Deploy workflow builds, migrates and ships only while the repository variable `DEPLOY_ENABLED` is exactly `true`. CI calls it for a push to `main`, after green checks. It has no clock and no start by hand. The switch holds for the website on Vercel too, once the check of [DEPLOY.md](../DEPLOY.md) step 10, item 5, is set: without the last job Vercel gives no new version the domain. **Force Promote** and **Instant Rollback** in Vercel go past this check. Render with "After CI Checks Pass" does not read the switch, so keep Auto-Deploy at Render off when it has a deploy hook.
+- **An old run.** Each job that changes the database or the API first asks the live API for its commit, and the last job asks too. When that commit follows the one of the run, nothing ships and the job is red. When the API does not answer, the run ships.
 - **The API image.** The Deploy workflow builds it before the migration, in a job without a secret. A broken image stops the deploy before the database changes.
 - **No shared cache.** No Deploy job with secrets restores an Actions cache or an artifact of a CI run.
+- **No code of a package beside a secret during an install.** The migration job installs only `@starter/db`, with install scripts off. The API job installs nothing.
+- **Rights and time.** Only the API job may read the deployment records. CI passes two secrets to the Deploy workflow by name, and no others. None of them is a token of Cloudflare or Vercel. No job may write. Each job has a time limit.
+
+### The website on Vercel
+
+- **Its own firewall.** The website is not behind Cloudflare. Vercel challenges bots, refuses AI crawlers and limits the requests per visitor ([DEPLOY.md](../DEPLOY.md) step 9, `infra/vercel/firewall.tf`).
+- **Open files.** `/version.txt` and `/robots.txt` are the only addresses that pass this firewall without a challenge and without the limit. Both are static files. The version file holds the commit of the website and nothing else. `/api/health` shows the commit of the API to everybody too.
+- **Variables.** Everybody can read a variable whose name starts with `NEXT_PUBLIC_`. A secret of the website gets another name, is marked **Sensitive**, and is set for **Production** only, so a preview of a pull request does not have it.
 
 ---
 
@@ -164,29 +173,28 @@ When adding authentication:
 
 - **Never** commit secrets to git
 - Use `.env` files for local development
-- Use environment variables in production, set only in provider secret stores (Render, GitHub Actions, Neon)
+- Use environment variables in production, set only in provider secret stores (Render, Vercel, GitHub Actions, Neon)
 - Rotate secrets regularly
 - Use different secrets per environment
 
 ### Terraform
 
-The Cloudflare settings can be kept in `infra/cloudflare` ([DEPLOY.md](../DEPLOY.md) step 13, optional). Only you, the operator, run Terraform, on your own machine. No agent and no CI job gets a token of this table or the state.
+The settings of Cloudflare and Vercel can be kept in `infra/cloudflare` and `infra/vercel` ([DEPLOY.md](../DEPLOY.md) step 13, optional). Only you, the operator, run Terraform, on your own machine. No agent and no CI job gets a token of this table or the state.
 
-| Token or key           | Rights                                                                                                                                                                     | Where it lives                             |
-| ---------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
-| Cloudflare read token  | Zone: `DNS`, `Zone Settings`, `Zone WAF`, `Transform Rules`, all Read; 1 zone. User: `API Tokens` Read, because `tokens.tf` describes the deploy token and a plan reads it | Password manager; one terminal; 1 year     |
-| Cloudflare edit token  | The same four as Edit; 1 zone. User: `API Tokens` Read, or Edit only to change the deploy token. Made only for a real change                                               | Password manager; one terminal; short date |
-| R2 key of the state    | Object Read & Write on the state bucket only, in the second account                                                                                                        | Password manager; one terminal             |
-| Origin secret (a copy) | The value of `X-Origin-Verify`                                                                                                                                             | The macOS Keychain; one terminal           |
+| Token or key           | Rights                                                                                                        | Where it lives                             |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------ |
+| Cloudflare read token  | Zone: `DNS`, `Zone Settings`, `Zone WAF`, `Transform Rules`, all Read; 1 zone                                 | Password manager; one terminal; 1 year     |
+| Cloudflare edit token  | The same four as Edit; 1 zone. Made only for a real change                                                    | Password manager; one terminal; short date |
+| Vercel token           | The team with all its projects: Vercel has no smaller one that Terraform can use. Made only for a real change | Password manager; one terminal; short date |
+| R2 key of the state    | Object Read & Write on the state bucket only, in the second account                                           | Password manager; one terminal             |
+| Origin secret (a copy) | The value of `X-Origin-Verify`                                                                                | The macOS Keychain; one terminal           |
 
-- **The state** is `cloudflare/terraform.tfstate` in a private R2 bucket with locking and no public access. The bucket is alone in a second Cloudflare account. It is named in `infra/cloudflare/backend.hcl`. It holds the origin secret in clear text, so only the operator may have access to that account. R2 keeps no old versions.
-- **An R2 bucket in the same account as the Workers is readable by any token that may edit Workers.** The token publishes a Worker that is bound to the bucket, and the Worker reads, changes or deletes the files. No R2 right is needed. Cloudflare documents this: "you do not need separate permissions on the bound resources to deploy the Worker" ([Workers authorization](https://developers.cloudflare.com/workers/authorization/workers/)). We know of no setting that closes one bucket inside an account.
-- **The deploy token in GitHub is not in this table.** It has the rights of [DEPLOY.md](../DEPLOY.md) step 9, and `infra/cloudflare/tokens.tf` lists them. Its value is in neither the files nor the state, because Terraform imports the token and does not make it. A token with `API Tokens` Edit can make tokens with other rights, so it lives only as long as the change.
-- **The deploy token in GitHub must not reach the state.** This holds while the token covers only the account of the site. [DEPLOY.md](../DEPLOY.md) step 13 checks that in item 3 and tests it in item 5. The token also gets no R2 right, because the deploy does not need one: the template **Edit Cloudflare Workers** gives `Workers R2 Storage` write, and step 9 removes it.
+- **The states** are `cloudflare/terraform.tfstate` and `vercel/terraform.tfstate` in a private R2 bucket with locking and no public access. The bucket is alone in a second Cloudflare account. It is named in `infra/cloudflare/backend.hcl`. The first state holds the origin secret in clear text, so only the operator may have access to that account. R2 keeps no old versions.
+- **An R2 bucket is readable by any token that may edit Workers in its account.** The token publishes a Worker that is bound to the bucket, and the Worker reads, changes or deletes the files. No R2 right is needed. Cloudflare documents this: "you do not need separate permissions on the bound resources to deploy the Worker" ([Workers authorization](https://developers.cloudflare.com/workers/authorization/workers/)). So the bucket stays alone in its account, and no token for Workers is made there.
 - **The secret in the files.** The provider does not mark the header value as secret. So `origin-verify.tf` takes it from a sensitive variable, which the value reaches through `TF_VAR_origin_verify_secret`. A file that Terraform generates for this rule would hold the value in clear text, and gitleaks does not find it. `terraform show -json`, `terraform state pull` and `TF_LOG` can print it too.
-- **Never in git:** the state and its backup, saved plans, generated files, `*.auto.tfvars` and `.terraform/`. Ignore rules cover them, and `yarn test` fails for a tracked one. `terraform.tfvars` and `backend.hcl` are committed and hold no secret. In a public repository they do show the ids of the zone, the accounts and the user, and the Render address of the API; the origin lock refuses direct requests to it.
+- **Never in git:** the state and its backup, saved plans, generated files, `*.auto.tfvars` and `.terraform/`. Ignore rules cover them, and `yarn test` fails for a tracked one. `terraform.tfvars` and `backend.hcl` are committed and hold no secret. In a public repository they do show the ids of the zone and of the second account, and the Render address of the API; the origin lock refuses direct requests to it.
 - **CI** checks only the format and the validity of the files, in a pinned image, with no token and no state. A pull request that changes nothing in `infra/` skips it.
 
 ---
 
-**Last Updated:** 2026-12-28
+**Last Updated:** 2026-12-31

@@ -46,13 +46,11 @@ done
 
 if [[ "$have_gh" == true ]]; then
   secret_names="$(gh secret list --json name --jq '.[].name' 2>/dev/null || true)"
-  for name in DATABASE_URL_MIGRATIONS CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
-    if grep -qx "$name" <<<"$secret_names"; then
-      pass "GitHub secret $name exists"
-    else
-      fail "GitHub secret $name is missing"
-    fi
-  done
+  if grep -qx DATABASE_URL_MIGRATIONS <<<"$secret_names"; then
+    pass "GitHub secret DATABASE_URL_MIGRATIONS exists"
+  else
+    fail "GitHub secret DATABASE_URL_MIGRATIONS is missing"
+  fi
 else
   info "GitHub CLI not logged in: skipped the GitHub secrets check (run 'gh auth login')"
 fi
@@ -66,28 +64,46 @@ fi
 API_BASE="${NEXT_PUBLIC_API_URL%/}"
 ORIGIN_BASE="${RENDER_ORIGIN_URL%/}"
 
-echo "2. Website (through Cloudflare)"
-web_headers="$(curl --silent --show-error --max-time 30 --head "https://${WEB_DOMAIN}/" 2>/dev/null || true)"
-if grep -qiE '^HTTP/[0-9.]+ 200' <<<"$web_headers"; then
-  pass "https://${WEB_DOMAIN}/ answers"
+# Section 3 asks for the health only once. So the API is woken first, or a healthy
+# deployment with a sleeping API can fail there. This address asks no database.
+info "Waking the API; this can take up to a minute on the free plan"
+http_status "${ORIGIN_BASE}/api/health/live" >/dev/null
+
+echo "2. Website (on Vercel)"
+# The commit of the website. No page: a page costs a render, and Vercel answers a
+# script with a challenge there. That answer has the header `x-vercel-mitigated`.
+version_url="https://${WEB_DOMAIN}/version.txt"
+web_answer="$(curl --silent --include --max-time 30 "$version_url" 2>/dev/null | tr -d '\r')"
+web_headers="${web_answer%%$'\n\n'*}"
+web_body="${web_answer#*$'\n\n'}"
+web_commit=""
+if grep -qi '^x-vercel-mitigated:' <<<"$web_headers"; then
+  fail "${version_url} was stopped by the firewall of Vercel (the rule 'Version file and robots.txt' must let it through: apply infra/vercel/firewall.tf)"
+elif grep -qE '^HTTP/[0-9.]+ 200' <<<"$web_headers" && [[ "$web_body" =~ ^[0-9a-f]{40}$ ]]; then
+  web_commit="$web_body"
+  pass "Website serves commit $web_commit"
 else
-  fail "https://${WEB_DOMAIN}/ did not answer with 200"
+  fail "${version_url} did not answer with a commit (look at the newest deployment in Vercel, DEPLOY.md step 10)"
 fi
-if grep -qi '^content-security-policy:' <<<"$web_headers"; then
-  pass "Website sends security headers"
+# A challenge comes from Vercel too, so only an answer of our site counts.
+if [[ -z "$web_commit" ]]; then
+  info "Skipped the security headers and Vercel: the website named no commit"
 else
-  fail "Website is missing the Content-Security-Policy header"
-fi
-if grep -qi '^server: cloudflare' <<<"$web_headers"; then
-  pass "Website is served by Cloudflare"
-else
-  fail "Website does not look like it is behind Cloudflare"
+  if grep -qi '^content-security-policy:' <<<"$web_headers"; then
+    pass "Website sends security headers"
+  else
+    fail "Website is missing the Content-Security-Policy header"
+  fi
+  if grep -qi '^server: vercel' <<<"$web_headers"; then
+    pass "Website is served by Vercel"
+  else
+    fail "Website is not served by Vercel (check its DNS record: infra/cloudflare/dns.tf)"
+  fi
 fi
 
 echo "3. API (through Cloudflare)"
-info "Waking the API; this can take up to a minute on the free plan"
-http_status "${ORIGIN_BASE}/api/health/live" >/dev/null
-health_body="$(curl --silent --include --max-time 90 --retry 2 --retry-delay 5 "${API_BASE}/health" 2>/dev/null || true)"
+# Without --retry: each try is a database query.
+health_body="$(curl --silent --include --max-time 90 "${API_BASE}/health" 2>/dev/null || true)"
 if grep -qi '^cf-mitigated: challenge' <<<"$health_body"; then
   fail "${API_BASE}/health was answered with a Cloudflare bot challenge (see 'Bot Fight Mode' in DEPLOY.md)"
 elif grep -q '"database":"up"' <<<"$health_body"; then
@@ -96,6 +112,17 @@ elif grep -q '"database":"down"' <<<"$health_body"; then
   fail "${API_BASE}/health answers but the database is down (check DATABASE_URL in Render)"
 else
   fail "${API_BASE}/health did not answer (check the Cloudflare DNS record and the Transform Rule)"
+fi
+
+api_commit="$(sed -nE 's/.*"commit":"([0-9a-f]{40})".*/\1/p' <<<"$health_body")"
+if [[ -z "$web_commit" ]]; then
+  info "Skipped the comparison of the commits: the website named none"
+elif [[ -z "$api_commit" ]]; then
+  fail "${API_BASE}/health names no commit, so it cannot be compared with the website"
+elif problem="$(node "$(dirname "$0")/compare-commits.mjs" "$web_commit" "$api_commit")"; then
+  pass "Website and API belong together (the API runs commit $api_commit)"
+else
+  fail "${problem:-The commits of the website and the API could not be compared}"
 fi
 
 docs_status="$(http_status "${API_BASE}/docs")"

@@ -15,10 +15,15 @@ export class HealthController {
     description: 'Liveness plus a database ping',
   })
   @ApiResponse({ status: 200, type: HealthResponseDto })
-  @ApiResponse({ status: 503, description: 'Database unreachable' })
+  @ApiResponse({
+    status: 503,
+    type: HealthResponseDto,
+    description: 'Database unreachable',
+  })
   async getHealth(): Promise<HealthResponseDto> {
     const result = await this.healthService.check();
     if (result.status !== 'ok') {
+      // The body stays the report: a deploy reads the commit from it too.
       throw new ServiceUnavailableException(result);
     }
     return result;

@@ -2,9 +2,6 @@
 node_modules
 **/dist
 **/.next
-**/.cloudflare
-**/.vinext
-**/.wrangler
 **/coverage
 packages/db/migrations
 yarn.lock

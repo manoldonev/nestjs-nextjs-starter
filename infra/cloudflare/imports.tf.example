@@ -1,9 +1,14 @@
 # Copy to imports.tf, put in the ids, and delete imports.tf after the import
-# (DEPLOY.md step 13, item 11). Each block ties a setting that exists in
+# (DEPLOY.md step 13, item 10). Each block ties a setting that exists in
 # Cloudflare to its resource in the files, so Terraform does not make it again.
 #
-# Leave out the DNS record of the website: the Worker's custom domain makes it
-# (apps/web/cloudflare.config.ts).
+# Leave out a block when your zone does not have that setting yet: the apply then
+# makes it.
+
+import {
+  to = cloudflare_dns_record.website
+  id = "<zone id>/<record id>"
+}
 
 import {
   to = cloudflare_dns_record.api
@@ -42,10 +47,4 @@ import {
 import {
   to = cloudflare_zone_setting.min_tls_version
   id = "<zone id>/min_tls_version"
-}
-
-# The deploy token. An import reads its rights, never its value.
-import {
-  to = cloudflare_api_token.deploy
-  id = "<id of the deploy token>"
 }

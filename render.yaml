@@ -10,7 +10,7 @@ services:
     dockerfilePath: ./apps/api/Dockerfile
     # Liveness only: a database hiccup must not make Render restart the API.
     healthCheckPath: /api/health/live
-    # GitHub Actions triggers deploys after migrations run (see .github/workflows/deploy.yml).
+    # The Deploy workflow starts it after the migrations (.github/workflows/deploy.yml).
     autoDeployTrigger: off
     envVars:
       - key: NODE_ENV

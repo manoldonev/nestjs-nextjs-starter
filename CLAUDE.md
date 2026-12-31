@@ -40,13 +40,13 @@ The baseline is part of the product; keep it intact:
 - helmet sets a strict CSP (`default-src 'none'`); Swagger, when enabled, gets its own policy on `/api/docs` only. CORS origins come from `CORS_ORIGINS`, never `*` in production.
 - Every input is validated; unknown fields are rejected.
 - Secrets live only in the providers' secret stores and GitHub secrets, never in code, logs or chat.
-- The deploy workflow runs only on `main`: by the clock after a green CI, or by hand. Every GitHub Action is pinned to a commit SHA.
+- The deploy runs only on `main`, after each green CI, while `DEPLOY_ENABLED` is `true`. Every GitHub Action is pinned to a commit SHA.
 
 Details: [docs/security.md](docs/security.md).
 
 ## Deploying
 
-[DEPLOY.md](DEPLOY.md) is the step-by-step path (Cloudflare in front, web on Cloudflare Workers, API on Render, Postgres on Neon, all on free plans). `scripts/deploy-check.sh` checks a live deployment. Decisions: [docs/adr/](docs/adr/). Architecture: [docs/architecture.md](docs/architecture.md).
+[DEPLOY.md](DEPLOY.md) is the step-by-step path (web on Vercel, API on Render behind Cloudflare, Postgres on Neon, all on free plans). `scripts/deploy-check.sh` checks a live deployment. Decisions: [docs/adr/](docs/adr/). Architecture: [docs/architecture.md](docs/architecture.md).
 
 ## Environment
 

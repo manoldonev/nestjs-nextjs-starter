@@ -1,6 +1,6 @@
 # NestJS + Next.js Starter
 
-A full-stack app template: a NestJS API, a Next.js web app and a Postgres database, with a free-tier path to put it online behind Cloudflare. Built to be worked on with [Claude Code](https://claude.com/claude-code).
+A full-stack app template: a NestJS API, a Next.js web app and a Postgres database, with a free-tier path to put it online. Built to be worked on with [Claude Code](https://claude.com/claude-code).
 
 ## Start here: let Claude set it up
 
@@ -79,11 +79,11 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 ## What's inside
 
 - **NestJS 12** API: Swagger, validation, helmet, rate limiting, CORS from env, health checks, origin lock for Cloudflare
-- **Next.js 16 + React 19** web app with Tailwind CSS 4 and security headers; builds for Cloudflare Workers via [vinext](https://vinext.dev/)
+- **Next.js 16 + React 19** web app with Tailwind CSS 4 and security headers, deployed on Vercel
 - **Postgres 18 + Drizzle ORM** in `packages/db`: schema, SQL migrations, seed, typed client
 - **Yarn 4 workspaces**, TypeScript 6, Oxlint, Prettier
 - **CI**: lint, type-check, test, build, migration check, Docker build, gitleaks, CodeQL (public repositories), Dependabot; built to [spend few Actions minutes](./docs/ci.md)
-- **Deploy**: Cloudflare (web and edge security), Render (API), Neon (database), GitHub Actions; only `main` deploys
+- **Deploy**: Vercel (web), Render (API) behind Cloudflare, Neon (database), GitHub Actions; each green merge to `main` goes live ([how it works](./DEPLOY.md#what-you-end-up-with))
 
 ```
 .
@@ -94,8 +94,8 @@ The plugins follow second-shift's `stable` release and update themselves in the 
 │   └── db/           # Drizzle schema, migrations, client
 ├── .claude/          # Claude Code settings, rules, second-shift config
 ├── docs/             # Architecture, security, decisions
-├── infra/            # Terraform files for the Cloudflare settings (optional)
-├── scripts/          # docker.sh, deploy-check.sh
+├── infra/            # Terraform files for the settings of Cloudflare and Vercel (optional)
+├── scripts/          # docker.sh, deploy-check.sh, the steps of a deploy
 ├── render.yaml       # Render blueprint for the API
 └── DEPLOY.md         # Production setup
 ```

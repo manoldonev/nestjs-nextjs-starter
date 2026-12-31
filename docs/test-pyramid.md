@@ -34,16 +34,15 @@ The tables list the layers that exist in this repository, the cheapest first. Wh
 
 ### Web (`apps/web`)
 
-There are no web specs yet. `yarn type-check`, `yarn build` and `build:vinext` prove that the app compiles and builds for both targets, and no test repeats that. When your project adds specs, they go to the first of these layers that can prove the check:
+There are no web specs yet. `yarn type-check` and `yarn build` prove that the app compiles and builds, and no test repeats that. When your project adds specs, they go to the first of these layers that can prove the check:
 
 - **Pure function.** Every branch of a helper, such as a date, a label or a choice, goes to a spec that imports the function and starts nothing. Keep such a rule in a file of its own, apart from the component.
 - **Page as HTML.** What a page says and links to for an answer of the API (texts, order, `href`, roles, labels, the status, the headers) goes to a spec that requests the page from a server and opens no browser.
 - **Browser.** Only what a browser alone shows goes to a browser spec: layout and overflow at a width, computed styles, focus and keyboard, clicks and the history, print, the requests after a click.
-- **Workers build.** Only what can differ between `next start` and the Workers build goes to a spec that runs both.
 
 ### Scripts
 
-A script that decides something has a `*.test.mjs` beside it, for `node --test`. `scripts/should-deploy.test.mjs` owns the rules of when a deploy starts. `yarn test` runs it.
+A script that decides something has a `*.test.mjs` beside it, for `node --test`. `yarn test` runs them. `what-ships.test.mjs` owns which parts a file ships, `may-go-live.test.mjs` when the website may follow, `deploy-api.test.mjs` the wait for Render, and `compare-commits.test.mjs` and `deploy-check.test.mjs` the check of a live deployment. `deploy-chain.test.mjs` holds the names and conditions of the workflow files together.
 
 ### The live site
 

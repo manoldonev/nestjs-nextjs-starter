@@ -6,7 +6,7 @@
 #
 # Terraform owns ALL rules of this ruleset. If your zone has more header rules,
 # add each to `rules`, or the next apply removes them. `name` and `description`
-# must be the ones in your zone (DEPLOY.md step 13, item 10).
+# must be the ones in your zone (DEPLOY.md step 13, item 9).
 resource "cloudflare_ruleset" "origin_verify" {
   zone_id = var.zone_id
   kind    = "zone"

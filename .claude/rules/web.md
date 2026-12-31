@@ -9,5 +9,5 @@ paths:
 - Type every prop; no `any`.
 - Give each route segment that fetches data a `loading.tsx` and an `error.tsx`.
 - Call the API at `process.env.NEXT_PUBLIC_API_URL`. The API allows the web origin through `CORS_ORIGINS`; a new external origin also goes in the CSP `connect-src` in `next.config.ts`.
-- `yarn workspace @starter/web build:vinext` builds the Cloudflare Workers version. Check new Next.js APIs against vinext's compatibility list (https://vinext.dev/compatibility). `yarn build` must stay green for the Vercel fallback.
+- The website runs on Vercel with a plain `next build`. A merge to `main` goes live by itself after a green CI (`DEPLOY.md`, step 10). A new variable of the website goes into Vercel too, and one that starts with `NEXT_PUBLIC_` is readable by everybody.
 - Use `next/image` for images and `next/link` for internal links. Use accessible markup: labels on inputs, alt text on images, real buttons for actions.
