@@ -1957,14 +1957,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/common@npm:^12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/common@npm:12.7.6"
+"@nestjs/common@npm:^12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/common@npm:12.8.0"
   dependencies:
     "@standard-schema/spec": "npm:1.1.0"
     file-type: "npm:22.3.0"
     iterare: "npm:1.2.1"
-    load-esm: "npm:1.0.3"
     tslib: "npm:2.9.1"
     uid: "npm:2.0.2"
   peerDependencies:
@@ -1977,7 +1976,7 @@ __metadata:
       optional: true
     class-validator:
       optional: true
-  checksum: 10/cef40be77197c962250bec33e75601d1d74c8cd9bb7f4640ed14110b67116b6c3dbc9a00c9ceee1266e8dce61f0fd7a23fe84d4da4c99614b4f6f160b124c521
+  checksum: 10/eb95ef09d9dcc788d8994e7cdb1439b200f00d4bc9e53cd8e7585ef562c5360926df392a0d5df4b86160a3c328e545b65e273fe9d08b5701e8c7679f86dd38fe
   languageName: node
   linkType: hard
 
@@ -1996,9 +1995,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/core@npm:^12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/core@npm:12.7.6"
+"@nestjs/core@npm:^12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/core@npm:12.8.0"
   dependencies:
     "@standard-schema/spec": "npm:1.1.0"
     fast-safe-stringify: "npm:2.1.1"
@@ -2020,7 +2019,7 @@ __metadata:
       optional: true
     "@nestjs/websockets":
       optional: true
-  checksum: 10/cabbb3292f0c0525387b6ac5fa7304cf05166b4a2485d4018198181eecc4ce550675f450b356ab5566e944405e1e1e86b872602e0d00bbed982a666465c28e8d
+  checksum: 10/93eb40cbb4f9d46cb2fddaf6ee8c4e2e4e2fc0117c71a028075125ed310374c1aa5a91ebf841bc88c6432105b7fedd63d7677fe89ce5ee0d204aa1ca7e36d28c
   languageName: node
   linkType: hard
 
@@ -2041,9 +2040,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/platform-express@npm:^12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/platform-express@npm:12.7.6"
+"@nestjs/platform-express@npm:^12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/platform-express@npm:12.8.0"
   dependencies:
     cors: "npm:2.8.6"
     express: "npm:5.3.0"
@@ -2054,7 +2053,7 @@ __metadata:
     "@nestjs/common": ^12.0.0
     "@nestjs/core": ^12.0.0
     rxjs: ^7.1.0
-  checksum: 10/b59c5ca6b35487eaff1d3d0b651cccfeeb1b9d54ddb4af499a74f67b25c6759edbd6c7241426d4980e41d1c2cfccc830bbcb621e84684a86cb165d8ce5a436ee
+  checksum: 10/4602794bce29ea4c4a4ef9ce0a181826829704997a408209cf19fea2ed879fc3773c5ee95dad57897c663db7c790ff5110a2cb5ce0461800be7e08d42f24f964
   languageName: node
   linkType: hard
 
@@ -2110,9 +2109,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@nestjs/testing@npm:^12.7.6":
-  version: 12.7.6
-  resolution: "@nestjs/testing@npm:12.7.6"
+"@nestjs/testing@npm:^12.8.0":
+  version: 12.8.0
+  resolution: "@nestjs/testing@npm:12.8.0"
   dependencies:
     tslib: "npm:2.9.1"
   peerDependencies:
@@ -2125,7 +2124,7 @@ __metadata:
       optional: true
     "@nestjs/platform-express":
       optional: true
-  checksum: 10/d19fe02234317d4ed56f0f27693d444125069afc38f6adf5e4aa10dc410879e43106b4b404ad45240dbd236e988edab17e0624c3eb84e73781d31400abcc9fca
+  checksum: 10/0fd43b47d1f9b23fcd74c86333f9d3d7f7b9f78a8775e2042740d21b6bf10b635ac30983060a80f42e73807544c1dc8c7014d94bcf8b3c41152d02bea99c421b
   languageName: node
   linkType: hard
 
@@ -2369,135 +2368,135 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@oxlint/binding-android-arm-eabi@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-android-arm-eabi@npm:1.99.0"
+"@oxlint/binding-android-arm-eabi@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-android-arm-eabi@npm:1.100.0"
   conditions: os=android & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxlint/binding-android-arm64@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-android-arm64@npm:1.99.0"
+"@oxlint/binding-android-arm64@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-android-arm64@npm:1.100.0"
   conditions: os=android & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-darwin-arm64@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-darwin-arm64@npm:1.99.0"
+"@oxlint/binding-darwin-arm64@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-darwin-arm64@npm:1.100.0"
   conditions: os=darwin & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-darwin-x64@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-darwin-x64@npm:1.99.0"
+"@oxlint/binding-darwin-x64@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-darwin-x64@npm:1.100.0"
   conditions: os=darwin & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-freebsd-x64@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-freebsd-x64@npm:1.99.0"
+"@oxlint/binding-freebsd-x64@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-freebsd-x64@npm:1.100.0"
   conditions: os=freebsd & cpu=x64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm-gnueabihf@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-arm-gnueabihf@npm:1.99.0"
+"@oxlint/binding-linux-arm-gnueabihf@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-arm-gnueabihf@npm:1.100.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm-musleabihf@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-arm-musleabihf@npm:1.99.0"
+"@oxlint/binding-linux-arm-musleabihf@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-arm-musleabihf@npm:1.100.0"
   conditions: os=linux & cpu=arm
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm64-gnu@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-arm64-gnu@npm:1.99.0"
+"@oxlint/binding-linux-arm64-gnu@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-arm64-gnu@npm:1.100.0"
   conditions: os=linux & cpu=arm64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-arm64-musl@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-arm64-musl@npm:1.99.0"
+"@oxlint/binding-linux-arm64-musl@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-arm64-musl@npm:1.100.0"
   conditions: os=linux & cpu=arm64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-ppc64-gnu@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-ppc64-gnu@npm:1.99.0"
+"@oxlint/binding-linux-ppc64-gnu@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-ppc64-gnu@npm:1.100.0"
   conditions: os=linux & cpu=ppc64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-riscv64-gnu@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-riscv64-gnu@npm:1.99.0"
+"@oxlint/binding-linux-riscv64-gnu@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-riscv64-gnu@npm:1.100.0"
   conditions: os=linux & cpu=riscv64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-riscv64-musl@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-riscv64-musl@npm:1.99.0"
+"@oxlint/binding-linux-riscv64-musl@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-riscv64-musl@npm:1.100.0"
   conditions: os=linux & cpu=riscv64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-s390x-gnu@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-s390x-gnu@npm:1.99.0"
+"@oxlint/binding-linux-s390x-gnu@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-s390x-gnu@npm:1.100.0"
   conditions: os=linux & cpu=s390x & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-x64-gnu@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-x64-gnu@npm:1.99.0"
+"@oxlint/binding-linux-x64-gnu@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-x64-gnu@npm:1.100.0"
   conditions: os=linux & cpu=x64 & libc=glibc
   languageName: node
   linkType: hard
 
-"@oxlint/binding-linux-x64-musl@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-linux-x64-musl@npm:1.99.0"
+"@oxlint/binding-linux-x64-musl@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-linux-x64-musl@npm:1.100.0"
   conditions: os=linux & cpu=x64 & libc=musl
   languageName: node
   linkType: hard
 
-"@oxlint/binding-openharmony-arm64@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-openharmony-arm64@npm:1.99.0"
+"@oxlint/binding-openharmony-arm64@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-openharmony-arm64@npm:1.100.0"
   conditions: os=openharmony & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-win32-arm64-msvc@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-win32-arm64-msvc@npm:1.99.0"
+"@oxlint/binding-win32-arm64-msvc@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-win32-arm64-msvc@npm:1.100.0"
   conditions: os=win32 & cpu=arm64
   languageName: node
   linkType: hard
 
-"@oxlint/binding-win32-ia32-msvc@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-win32-ia32-msvc@npm:1.99.0"
+"@oxlint/binding-win32-ia32-msvc@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-win32-ia32-msvc@npm:1.100.0"
   conditions: os=win32 & cpu=ia32
   languageName: node
   linkType: hard
 
-"@oxlint/binding-win32-x64-msvc@npm:1.99.0":
-  version: 1.99.0
-  resolution: "@oxlint/binding-win32-x64-msvc@npm:1.99.0"
+"@oxlint/binding-win32-x64-msvc@npm:1.100.0":
+  version: 1.100.0
+  resolution: "@oxlint/binding-win32-x64-msvc@npm:1.100.0"
   conditions: os=win32 & cpu=x64
   languageName: node
   linkType: hard
@@ -2694,13 +2693,13 @@ __metadata:
   resolution: "@starter/api@workspace:apps/api"
   dependencies:
     "@nestjs/cli": "npm:^12.1.0"
-    "@nestjs/common": "npm:^12.7.6"
+    "@nestjs/common": "npm:^12.8.0"
     "@nestjs/config": "npm:^12.1.2"
-    "@nestjs/core": "npm:^12.7.6"
-    "@nestjs/platform-express": "npm:^12.7.6"
+    "@nestjs/core": "npm:^12.8.0"
+    "@nestjs/platform-express": "npm:^12.8.0"
     "@nestjs/schematics": "npm:^12.1.0"
     "@nestjs/swagger": "npm:^12.2.0"
-    "@nestjs/testing": "npm:^12.7.6"
+    "@nestjs/testing": "npm:^12.8.0"
     "@nestjs/throttler": "npm:^6.8.0"
     "@starter/db": "workspace:^"
     "@types/express": "npm:^5.0.6"
@@ -2713,7 +2712,7 @@ __metadata:
     reflect-metadata: "npm:^0.2.2"
     rxjs: "npm:^7.8.2"
     source-map-support: "npm:^0.5.21"
-    ts-jest: "npm:^29.4.15"
+    ts-jest: "npm:^29.4.16"
     ts-node: "npm:^10.9.2"
     tsconfig-paths: "npm:^4.2.0"
     typescript: "npm:~6.0.3"
@@ -2732,8 +2731,8 @@ __metadata:
     drizzle-orm: "npm:^0.45.4"
     jest: "npm:^30.5.2"
     pg: "npm:^8.23.1"
-    ts-jest: "npm:^29.4.15"
-    tsx: "npm:^4.23.16"
+    ts-jest: "npm:^29.4.16"
+    tsx: "npm:^4.23.17"
     typescript: "npm:~6.0.3"
   languageName: unknown
   linkType: soft
@@ -5801,13 +5800,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"load-esm@npm:1.0.3":
-  version: 1.0.3
-  resolution: "load-esm@npm:1.0.3"
-  checksum: 10/6949e8c253dddccca2a0ded1e9e0bbbc81924439d99e3a7d0f946ba6cdcd16de22c3cef28d997fd950befda0826ca65c3f913d9ba893d50e9cfc0bbd9a2a1e90
-  languageName: node
-  linkType: hard
-
 "locate-path@npm:^5.0.0":
   version: 5.0.0
   resolution: "locate-path@npm:5.0.0"
@@ -6085,7 +6077,7 @@ __metadata:
   resolution: "nestjs-nextjs-starter@workspace:."
   dependencies:
     "@types/node": "npm:^26.6.12"
-    oxlint: "npm:^1.99.0"
+    oxlint: "npm:^1.100.0"
     oxlint-tsgolint: "npm:^7.1.2000"
     prettier: "npm:^3.10.3"
     typescript: "npm:~6.0.3"
@@ -6346,29 +6338,29 @@ __metadata:
   languageName: node
   linkType: hard
 
-"oxlint@npm:^1.99.0":
-  version: 1.99.0
-  resolution: "oxlint@npm:1.99.0"
+"oxlint@npm:^1.100.0":
+  version: 1.100.0
+  resolution: "oxlint@npm:1.100.0"
   dependencies:
-    "@oxlint/binding-android-arm-eabi": "npm:1.99.0"
-    "@oxlint/binding-android-arm64": "npm:1.99.0"
-    "@oxlint/binding-darwin-arm64": "npm:1.99.0"
-    "@oxlint/binding-darwin-x64": "npm:1.99.0"
-    "@oxlint/binding-freebsd-x64": "npm:1.99.0"
-    "@oxlint/binding-linux-arm-gnueabihf": "npm:1.99.0"
-    "@oxlint/binding-linux-arm-musleabihf": "npm:1.99.0"
-    "@oxlint/binding-linux-arm64-gnu": "npm:1.99.0"
-    "@oxlint/binding-linux-arm64-musl": "npm:1.99.0"
-    "@oxlint/binding-linux-ppc64-gnu": "npm:1.99.0"
-    "@oxlint/binding-linux-riscv64-gnu": "npm:1.99.0"
-    "@oxlint/binding-linux-riscv64-musl": "npm:1.99.0"
-    "@oxlint/binding-linux-s390x-gnu": "npm:1.99.0"
-    "@oxlint/binding-linux-x64-gnu": "npm:1.99.0"
-    "@oxlint/binding-linux-x64-musl": "npm:1.99.0"
-    "@oxlint/binding-openharmony-arm64": "npm:1.99.0"
-    "@oxlint/binding-win32-arm64-msvc": "npm:1.99.0"
-    "@oxlint/binding-win32-ia32-msvc": "npm:1.99.0"
-    "@oxlint/binding-win32-x64-msvc": "npm:1.99.0"
+    "@oxlint/binding-android-arm-eabi": "npm:1.100.0"
+    "@oxlint/binding-android-arm64": "npm:1.100.0"
+    "@oxlint/binding-darwin-arm64": "npm:1.100.0"
+    "@oxlint/binding-darwin-x64": "npm:1.100.0"
+    "@oxlint/binding-freebsd-x64": "npm:1.100.0"
+    "@oxlint/binding-linux-arm-gnueabihf": "npm:1.100.0"
+    "@oxlint/binding-linux-arm-musleabihf": "npm:1.100.0"
+    "@oxlint/binding-linux-arm64-gnu": "npm:1.100.0"
+    "@oxlint/binding-linux-arm64-musl": "npm:1.100.0"
+    "@oxlint/binding-linux-ppc64-gnu": "npm:1.100.0"
+    "@oxlint/binding-linux-riscv64-gnu": "npm:1.100.0"
+    "@oxlint/binding-linux-riscv64-musl": "npm:1.100.0"
+    "@oxlint/binding-linux-s390x-gnu": "npm:1.100.0"
+    "@oxlint/binding-linux-x64-gnu": "npm:1.100.0"
+    "@oxlint/binding-linux-x64-musl": "npm:1.100.0"
+    "@oxlint/binding-openharmony-arm64": "npm:1.100.0"
+    "@oxlint/binding-win32-arm64-msvc": "npm:1.100.0"
+    "@oxlint/binding-win32-ia32-msvc": "npm:1.100.0"
+    "@oxlint/binding-win32-x64-msvc": "npm:1.100.0"
   peerDependencies:
     oxlint-tsgolint: ">=7.0.2008"
     vite-plus: "*"
@@ -6418,7 +6410,7 @@ __metadata:
       optional: true
   bin:
     oxlint: bin/oxlint
-  checksum: 10/5b4be59b42d8ce6adcc120ca4a0a3cc284268f45d9951bfc146d31fe89336c31e24fd5a188a5c00472d02d95d7ed8aa80dc0caf1eda809aacddb972a0ed7829f
+  checksum: 10/cfffa4919e1123f7d9c3a775799d6c2e86d20c0ad017657f41d17b5e48599fab28b4ad2209ffa77dfa808c4c6ee2ad2f790f32679946948c1deedfc7e1c4d5fa
   languageName: node
   linkType: hard
 
@@ -6881,7 +6873,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"semver@npm:^7.3.5, semver@npm:^7.5.3, semver@npm:^7.5.4, semver@npm:^7.7.2, semver@npm:^7.8.5, semver@npm:^7.8.6":
+"semver@npm:^7.3.5, semver@npm:^7.5.3, semver@npm:^7.5.4, semver@npm:^7.7.2, semver@npm:^7.8.6":
   version: 7.8.6
   resolution: "semver@npm:7.8.6"
   bin:
@@ -7385,9 +7377,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"ts-jest@npm:^29.4.15":
-  version: 29.4.15
-  resolution: "ts-jest@npm:29.4.15"
+"ts-jest@npm:^29.4.16":
+  version: 29.4.16
+  resolution: "ts-jest@npm:29.4.16"
   dependencies:
     bs-logger: "npm:^0.2.6"
     fast-json-stable-stringify: "npm:^2.1.0"
@@ -7395,7 +7387,7 @@ __metadata:
     json5: "npm:^2.2.3"
     lodash.memoize: "npm:^4.1.2"
     make-error: "npm:^1.3.6"
-    semver: "npm:^7.8.5"
+    semver: "npm:^7.8.6"
     type-fest: "npm:^4.41.0"
     yargs-parser: "npm:^21.1.1"
   peerDependencies:
@@ -7421,7 +7413,7 @@ __metadata:
       optional: true
   bin:
     ts-jest: cli.js
-  checksum: 10/762c9a5d2f93bbaf7143807410256b50c22c47e0a16599757330391a85fc7cba9b7a7c8b9bdef4760852b71ed866d03e5942aa343cda23e479261c0e7954b524
+  checksum: 10/a43316982a2ef88df177bffc5dc4a25ad357ae19ff6a43d85af0be1fb7d7ab286fda6f88ff1a4f92ea43de7ef27eff705a6367d0bf33252a782a39262530c8f1
   languageName: node
   linkType: hard
 
@@ -7488,7 +7480,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tsx@npm:^4.21.0, tsx@npm:^4.23.16":
+"tsx@npm:^4.21.0":
   version: 4.23.16
   resolution: "tsx@npm:4.23.16"
   dependencies:
@@ -7500,6 +7492,21 @@ __metadata:
   bin:
     tsx: dist/cli.mjs
   checksum: 10/0d585ac23ebb3ca224ed821281a864a2f6ee1c27a8a05a4eca51c1bb14aabba8c55d59bf80b0eb0592c3a7ffa1799aa427e3f2c490d2d3cb5f14a3bb50d72570
+  languageName: node
+  linkType: hard
+
+"tsx@npm:^4.23.17":
+  version: 4.23.17
+  resolution: "tsx@npm:4.23.17"
+  dependencies:
+    esbuild: "npm:~0.28.0"
+    fsevents: "npm:~2.3.3"
+  dependenciesMeta:
+    fsevents:
+      optional: true
+  bin:
+    tsx: dist/cli.mjs
+  checksum: 10/e8ae54393f51b1c931f8620d1e0f276f52b531d91ae6651e5916e5b30ca349544e28c69428389b9b78148195a4ebdc50763dc3ebb4497d2f04ef6375939ba202
   languageName: node
   linkType: hard
 
